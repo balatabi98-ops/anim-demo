@@ -1,25 +1,20 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1_dqkch"]
-[ext_resource type="PackedScene" path="res://characters/mannequin/mannequin.tscn" id="2_qlg0r"]
-[ext_resource type="AnimationLibrary" path="res://characters/mannequin/mannequin_anims.tres" id="3_tuyoq"]
-[ext_resource type="Script" path="res://addons/traversal_vault/traversal_vault.gd" id="4_fjrip"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_qlg0r"]
+[ext_resource type="PackedScene" path="res://characters/mannequin/mannequin.tscn" id="2_tuyoq"]
+[ext_resource type="AnimationLibrary" path="res://characters/mannequin/mannequin_anims.tres" id="3_fjrip"]
+[ext_resource type="Script" path="res://addons/traversal_vault/traversal_vault.gd" id="4_smehm"]
+[ext_resource type="Script" path="res://addons/hit_ragdoll/hit_ragdoll.gd" id="5_ur7pv"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_smehm"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_y4r1p"]
 radius = 0.3
 height = 1.8
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ur7pv"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d2wvv"]
 animation = &"fall"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_y4r1p"]
-animation = &"jump"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_d2wvv"]
-animation = &"land"
-
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_3v2ag"]
-animation = &"mantle"
+animation = &"getup_back"
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_jej6c"]
 
@@ -31,35 +26,25 @@ nodes/speed/position = Vector2(200, 0)
 node_connections = [&"output", 0, &"speed", &"speed", 0, &"anim"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_oprun"]
-animation = &"idle"
+animation = &"getup_front"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a8ls1"]
-animation = &"walk"
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_a8ls1"]
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qfm1y"]
-animation = &"run"
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_qfm1y"]
+nodes/anim/node = SubResource("AnimationNodeAnimation_oprun")
+nodes/anim/position = Vector2(0, 0)
+nodes/speed/node = SubResource("AnimationNodeTimeScale_a8ls1")
+nodes/speed/position = Vector2(200, 0)
+node_connections = [&"output", 0, &"speed", &"speed", 0, &"anim"]
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fulsm"]
-animation = &"run"
+animation = &"jump"
 
-[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_4r5pv"]
-min_space = 0.0
-max_space = 6.0
-blend_point_0/node = SubResource("AnimationNodeAnimation_oprun")
-blend_point_0/pos = 0.0
-blend_point_0/name = &"idle"
-blend_point_1/node = SubResource("AnimationNodeAnimation_a8ls1")
-blend_point_1/pos = 1.6
-blend_point_1/name = &"walk"
-blend_point_2/node = SubResource("AnimationNodeAnimation_qfm1y")
-blend_point_2/pos = 4.5
-blend_point_2/name = &"run"
-blend_point_3/node = SubResource("AnimationNodeAnimation_fulsm")
-blend_point_3/pos = 6.0
-blend_point_3/name = &"sprint"
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4r5pv"]
+animation = &"land"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_60mlk"]
-animation = &"vault"
+animation = &"mantle"
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_i4ail"]
 
@@ -70,62 +55,76 @@ nodes/speed/node = SubResource("AnimationNodeTimeScale_i4ail")
 nodes/speed/position = Vector2(200, 0)
 node_connections = [&"output", 0, &"speed", &"speed", 0, &"anim"]
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4ni07"]
-advance_mode = 2
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4ni07"]
+animation = &"idle"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_l71n6"]
-xfade_time = 0.1
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_l71n6"]
+animation = &"walk"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ke2ow"]
-xfade_time = 0.25
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ke2ow"]
+animation = &"run"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ujl30"]
-xfade_time = 0.08
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ujl30"]
+animation = &"run"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_31cv2"]
-xfade_time = 0.12
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_31cv2"]
+min_space = 0.0
+max_space = 6.0
+blend_point_0/node = SubResource("AnimationNodeAnimation_4ni07")
+blend_point_0/pos = 0.0
+blend_point_0/name = &"idle"
+blend_point_1/node = SubResource("AnimationNodeAnimation_l71n6")
+blend_point_1/pos = 1.6
+blend_point_1/name = &"walk"
+blend_point_2/node = SubResource("AnimationNodeAnimation_ke2ow")
+blend_point_2/pos = 4.5
+blend_point_2/name = &"run"
+blend_point_3/node = SubResource("AnimationNodeAnimation_ujl30")
+blend_point_3/pos = 6.0
+blend_point_3/name = &"sprint"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_pf23h"]
-xfade_time = 0.12
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pf23h"]
+animation = &"vault"
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dt7fs"]
-xfade_time = 0.2
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_dt7fs"]
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wqfne"]
-xfade_time = 0.25
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_wqfne"]
+nodes/anim/node = SubResource("AnimationNodeAnimation_pf23h")
+nodes/anim/position = Vector2(0, 0)
+nodes/speed/node = SubResource("AnimationNodeTimeScale_dt7fs")
+nodes/speed/position = Vector2(200, 0)
+node_connections = [&"output", 0, &"speed", &"speed", 0, &"anim"]
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wnwbv"]
-xfade_time = 0.08
+advance_mode = 2
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gl8cc"]
-xfade_time = 0.12
+xfade_time = 0.1
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_487ah"]
-xfade_time = 0.12
+xfade_time = 0.25
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_md1ol"]
-xfade_time = 0.2
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bj30b"]
-xfade_time = 0.1
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jc3p3"]
 xfade_time = 0.08
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hax0n"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bj30b"]
 xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jc3p3"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hax0n"]
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_t4otl"]
-xfade_time = 0.12
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j2b1d"]
-xfade_time = 0.3
+xfade_time = 0.2
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_cs1tg"]
-xfade_time = 0.1
+xfade_time = 0.25
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2dvfe"]
-xfade_time = 0.25
+xfade_time = 0.08
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_giy8y"]
 xfade_time = 0.12
@@ -134,92 +133,464 @@ xfade_time = 0.12
 xfade_time = 0.12
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hhpqf"]
-xfade_time = 0.25
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_g5jhy"]
-xfade_time = 0.1
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_holxr"]
-xfade_time = 0.25
+xfade_time = 0.2
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mx1m4"]
-xfade_time = 0.08
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4gjji"]
-xfade_time = 0.12
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u2ulf"]
-xfade_time = 0.25
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6e8lb"]
 xfade_time = 0.1
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2gdjj"]
-xfade_time = 0.25
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sc3ue"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4gjji"]
 xfade_time = 0.08
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lxlsd"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u2ulf"]
 xfade_time = 0.12
 
-[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_ha2mi"]
-states/Fall/node = SubResource("AnimationNodeAnimation_ur7pv")
-states/Fall/position = Vector2(550, 120)
-states/Jump/node = SubResource("AnimationNodeAnimation_y4r1p")
-states/Jump/position = Vector2(550, 0)
-states/Land/node = SubResource("AnimationNodeAnimation_d2wvv")
-states/Land/position = Vector2(550, 240)
-states/Mantle/node = SubResource("AnimationNodeBlendTree_f1ej7")
-states/Mantle/position = Vector2(100, 300)
-states/Move/node = SubResource("AnimationNodeBlendSpace1D_4r5pv")
-states/Move/position = Vector2(300, 100)
-states/Vault/node = SubResource("AnimationNodeBlendTree_a38lo")
-states/Vault/position = Vector2(300, 300)
-transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition_4ni07"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_l71n6"), "Move", "Fall", SubResource("AnimationNodeStateMachineTransition_ke2ow"), "Move", "Land", SubResource("AnimationNodeStateMachineTransition_ujl30"), "Move", "Vault", SubResource("AnimationNodeStateMachineTransition_31cv2"), "Move", "Mantle", SubResource("AnimationNodeStateMachineTransition_pf23h"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_dt7fs"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_wqfne"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_wnwbv"), "Jump", "Vault", SubResource("AnimationNodeStateMachineTransition_gl8cc"), "Jump", "Mantle", SubResource("AnimationNodeStateMachineTransition_487ah"), "Fall", "Move", SubResource("AnimationNodeStateMachineTransition_md1ol"), "Fall", "Jump", SubResource("AnimationNodeStateMachineTransition_bj30b"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_jc3p3"), "Fall", "Vault", SubResource("AnimationNodeStateMachineTransition_hax0n"), "Fall", "Mantle", SubResource("AnimationNodeStateMachineTransition_t4otl"), "Land", "Move", SubResource("AnimationNodeStateMachineTransition_j2b1d"), "Land", "Jump", SubResource("AnimationNodeStateMachineTransition_cs1tg"), "Land", "Fall", SubResource("AnimationNodeStateMachineTransition_2dvfe"), "Land", "Vault", SubResource("AnimationNodeStateMachineTransition_giy8y"), "Land", "Mantle", SubResource("AnimationNodeStateMachineTransition_fdfoy"), "Vault", "Move", SubResource("AnimationNodeStateMachineTransition_hhpqf"), "Vault", "Jump", SubResource("AnimationNodeStateMachineTransition_g5jhy"), "Vault", "Fall", SubResource("AnimationNodeStateMachineTransition_holxr"), "Vault", "Land", SubResource("AnimationNodeStateMachineTransition_mx1m4"), "Vault", "Mantle", SubResource("AnimationNodeStateMachineTransition_4gjji"), "Mantle", "Move", SubResource("AnimationNodeStateMachineTransition_u2ulf"), "Mantle", "Jump", SubResource("AnimationNodeStateMachineTransition_6e8lb"), "Mantle", "Fall", SubResource("AnimationNodeStateMachineTransition_2gdjj"), "Mantle", "Land", SubResource("AnimationNodeStateMachineTransition_sc3ue"), "Mantle", "Vault", SubResource("AnimationNodeStateMachineTransition_lxlsd")]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6e8lb"]
+xfade_time = 0.12
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_apa73"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2gdjj"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sc3ue"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lxlsd"]
+xfade_time = 0.3
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ha2mi"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_apa73"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_74r1k"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8svfe"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2a3c5"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_42b1b"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_h7ic4"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_au7lq"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nubpm"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ua5cf"]
+xfade_time = 0.08
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_51ujp"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tk41t"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fuw3a"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8txt3"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2w11d"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_770dr"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_8f1cb"]
+xfade_time = 0.08
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vdulj"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vau08"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qsb7e"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qjsmb"]
+xfade_time = 0.3
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mwp2n"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_0yhus"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jlll7"]
+xfade_time = 0.08
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_qk6i7"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6c3st"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_1da1t"]
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_p21yu"]
+xfade_time = 0.3
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_irpag"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bpsgo"]
+xfade_time = 0.25
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jx8is"]
+xfade_time = 0.08
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vx63k"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lw0jh"]
+xfade_time = 0.12
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ry8ed"]
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_au8ao"]
+states/Fall/node = SubResource("AnimationNodeAnimation_d2wvv")
+states/Fall/position = Vector2(550, 120)
+states/GetUpBack/node = SubResource("AnimationNodeBlendTree_f1ej7")
+states/GetUpBack/position = Vector2(800, 0)
+states/GetUpFront/node = SubResource("AnimationNodeBlendTree_qfm1y")
+states/GetUpFront/position = Vector2(800, 120)
+states/Jump/node = SubResource("AnimationNodeAnimation_fulsm")
+states/Jump/position = Vector2(550, 0)
+states/Land/node = SubResource("AnimationNodeAnimation_4r5pv")
+states/Land/position = Vector2(550, 240)
+states/Mantle/node = SubResource("AnimationNodeBlendTree_a38lo")
+states/Mantle/position = Vector2(100, 300)
+states/Move/node = SubResource("AnimationNodeBlendSpace1D_31cv2")
+states/Move/position = Vector2(300, 100)
+states/Vault/node = SubResource("AnimationNodeBlendTree_wqfne")
+states/Vault/position = Vector2(300, 300)
+transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition_wnwbv"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_gl8cc"), "Move", "Fall", SubResource("AnimationNodeStateMachineTransition_487ah"), "Move", "Land", SubResource("AnimationNodeStateMachineTransition_md1ol"), "Move", "Vault", SubResource("AnimationNodeStateMachineTransition_bj30b"), "Move", "Mantle", SubResource("AnimationNodeStateMachineTransition_jc3p3"), "Move", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_hax0n"), "Move", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_t4otl"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_j2b1d"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_cs1tg"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_2dvfe"), "Jump", "Vault", SubResource("AnimationNodeStateMachineTransition_giy8y"), "Jump", "Mantle", SubResource("AnimationNodeStateMachineTransition_fdfoy"), "Jump", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_hhpqf"), "Jump", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_g5jhy"), "Fall", "Move", SubResource("AnimationNodeStateMachineTransition_holxr"), "Fall", "Jump", SubResource("AnimationNodeStateMachineTransition_mx1m4"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_4gjji"), "Fall", "Vault", SubResource("AnimationNodeStateMachineTransition_u2ulf"), "Fall", "Mantle", SubResource("AnimationNodeStateMachineTransition_6e8lb"), "Fall", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_2gdjj"), "Fall", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_sc3ue"), "Land", "Move", SubResource("AnimationNodeStateMachineTransition_lxlsd"), "Land", "Jump", SubResource("AnimationNodeStateMachineTransition_ha2mi"), "Land", "Fall", SubResource("AnimationNodeStateMachineTransition_apa73"), "Land", "Vault", SubResource("AnimationNodeStateMachineTransition_74r1k"), "Land", "Mantle", SubResource("AnimationNodeStateMachineTransition_8svfe"), "Land", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_2a3c5"), "Land", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_42b1b"), "Vault", "Move", SubResource("AnimationNodeStateMachineTransition_h7ic4"), "Vault", "Jump", SubResource("AnimationNodeStateMachineTransition_au7lq"), "Vault", "Fall", SubResource("AnimationNodeStateMachineTransition_nubpm"), "Vault", "Land", SubResource("AnimationNodeStateMachineTransition_ua5cf"), "Vault", "Mantle", SubResource("AnimationNodeStateMachineTransition_51ujp"), "Vault", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_tk41t"), "Vault", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_fuw3a"), "Mantle", "Move", SubResource("AnimationNodeStateMachineTransition_8txt3"), "Mantle", "Jump", SubResource("AnimationNodeStateMachineTransition_2w11d"), "Mantle", "Fall", SubResource("AnimationNodeStateMachineTransition_770dr"), "Mantle", "Land", SubResource("AnimationNodeStateMachineTransition_8f1cb"), "Mantle", "Vault", SubResource("AnimationNodeStateMachineTransition_vdulj"), "Mantle", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_vau08"), "Mantle", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_qsb7e"), "GetUpBack", "Move", SubResource("AnimationNodeStateMachineTransition_qjsmb"), "GetUpBack", "Jump", SubResource("AnimationNodeStateMachineTransition_mwp2n"), "GetUpBack", "Fall", SubResource("AnimationNodeStateMachineTransition_0yhus"), "GetUpBack", "Land", SubResource("AnimationNodeStateMachineTransition_jlll7"), "GetUpBack", "Vault", SubResource("AnimationNodeStateMachineTransition_qk6i7"), "GetUpBack", "Mantle", SubResource("AnimationNodeStateMachineTransition_6c3st"), "GetUpBack", "GetUpFront", SubResource("AnimationNodeStateMachineTransition_1da1t"), "GetUpFront", "Move", SubResource("AnimationNodeStateMachineTransition_p21yu"), "GetUpFront", "Jump", SubResource("AnimationNodeStateMachineTransition_irpag"), "GetUpFront", "Fall", SubResource("AnimationNodeStateMachineTransition_bpsgo"), "GetUpFront", "Land", SubResource("AnimationNodeStateMachineTransition_jx8is"), "GetUpFront", "Vault", SubResource("AnimationNodeStateMachineTransition_vx63k"), "GetUpFront", "Mantle", SubResource("AnimationNodeStateMachineTransition_lw0jh"), "GetUpFront", "GetUpBack", SubResource("AnimationNodeStateMachineTransition_ry8ed")]
+
+[sub_resource type="Animation" id="Animation_x4ucg"]
+length = 1.65
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Skeleton3D:Hips")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -0.70710677, 0, 0, 0.70710677, 0.35, 1, -0.190809, 0, 0, 0.98162717, 0.75, 1, 0.06975647, 0, 0, 0.9975641, 1.15, 1, 0.27563736, 0, 0, 0.9612617, 1.4, 1, 0.08715574, 0, 0, 0.9961947, 1.65, 1, 0, 0, 0, 1)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Skeleton3D:Spine")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.15643448, 0, 0, 0.98768836, 0.75, 1, 0.21643962, 0, 0, 0.976296, 1.15, 1, 0.21643962, 0, 0, 0.976296, 1.4, 1, 0.08715574, 0, 0, 0.9961947, 1.65, 1, 0.017452406, 0, 0, 0.9998477)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Skeleton3D:Chest")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.08715574, 0, 0, 0.9961947, 0.75, 1, 0.104528464, 0, 0, 0.9945219, 1.15, 1, 0.08715574, 0, 0, 0.9961947, 1.4, 1, 0, 0, 0, 1, 1.65, 1, 0, 0, 0, 1)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Skeleton3D:Neck")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0, 0, 0, 1, 0.75, 1, 0, 0, 0, 1, 1.15, 1, 0, 0, 0, 1, 1.4, 1, 0, 0, 0, 1, 1.65, 1, 0, 0, 0, 1)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Skeleton3D:Head")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, 0.043619387, 0, 0, 0.99904823, 0.35, 1, -0.06975647, 0, 0, 0.9975641, 0.75, 1, -0.1305262, 0, 0, 0.9914449, 1.15, 1, -0.21643962, 0, 0, 0.976296, 1.4, 1, -0.06975647, 0, 0, 0.9975641, 1.65, 1, 0, 0, 0, 1)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Skeleton3D:UpperArm.L")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, 0, 0, 0.15643448, 0.98768836, 0.35, 1, 0.33682406, -0.05939117, 0.16317591, 0.9254165, 0.75, 1, -0.45606372, 0.0722334, 0.13875908, 0.8760902, 1.15, 1, -0.4190027, 0.055162758, 0.11829691, 0.8985542, 1.4, 1, -0.13002951, 0.011376107, 0.08641011, 0.98767215, 1.65, 1, 0, 0, 0.06104854, 0.9981348)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Skeleton3D:LowerArm.L")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, -0.06975647, 0, 0, 0.9975641, 0.35, 1, -0.043619387, 0, 0, 0.99904823, 0.75, 1, -0.21643962, 0, 0, 0.976296, 1.15, 1, -0.25881904, 0, 0, 0.9659258, 1.4, 1, -0.17364818, 0, 0, 0.9848077, 1.65, 1, -0.08715574, 0, 0, 0.9961947)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Skeleton3D:Hand.L")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0, 0, 0, 1, 0.75, 1, 0, 0, 0, 1, 1.15, 1, 0, 0, 0, 1, 1.4, 1, 0, 0, 0, 1, 1.65, 1, 0, 0, 0, 1)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Skeleton3D:UpperArm.R")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, 0, 0, -0.15643448, 0.98768836, 0.35, 1, 0.33682406, 0.05939117, -0.16317591, 0.9254165, 0.75, 1, -0.45606372, -0.0722334, -0.13875908, 0.8760902, 1.15, 1, -0.4190027, -0.055162758, -0.11829691, 0.8985542, 1.4, 1, -0.13002951, -0.011376107, -0.08641011, 0.98767215, 1.65, 1, 0, 0, -0.06104854, 0.9981348)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Skeleton3D:LowerArm.R")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, -0.06975647, 0, 0, 0.9975641, 0.35, 1, -0.043619387, 0, 0, 0.99904823, 0.75, 1, -0.21643962, 0, 0, 0.976296, 1.15, 1, -0.25881904, 0, 0, 0.9659258, 1.4, 1, -0.17364818, 0, 0, 0.9848077, 1.65, 1, -0.08715574, 0, 0, 0.9961947)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Skeleton3D:Hand.R")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0, 0, 0, 1, 0.75, 1, 0, 0, 0, 1, 1.15, 1, 0, 0, 0, 1, 1.4, 1, 0, 0, 0, 1, 1.65, 1, 0, 0, 0, 1)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Skeleton3D:UpperLeg.L")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, 0, 0, 0.034899496, 0.99939084, 0.35, 1, -0.63676035, 0.016674157, 0.020179326, 0.7706173, 0.75, 1, -0.951607, 0.024918707, 0.008018149, 0.30620074, 1.15, 1, -0.8507982, 0.022278937, 0.013743426, 0.52484024, 1.4, 1, -0.41764227, 0.010936349, 0.023782955, 0.9082344, 1.65, 1, 0, 0, 0.02617695, 0.99965733)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Skeleton3D:LowerLeg.L")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.20936841, 0, 0, 0.97783685, 0.75, 1, 0.7481812, 0, 0, 0.6634944, 1.15, 1, 0.87964916, 0, 0, 0.47562316, 1.4, 1, 0.6009946, 0, 0, 0.7992531, 1.65, 1, 0, 0, 0, 1)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Skeleton3D:Foot.L")
+tracks/13/interp = 2
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.6222626, 0, 0, 0.7828086, 0.75, 1, 0.33759117, 0, 0, 0.9412928, 1.15, 1, -0.33001477, 0, 0, 0.94397575, 1.4, 1, -0.29648012, 0, 0, 0.955039, 1.65, 1, 0, 0, 0, 1)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Skeleton3D:UpperLeg.R")
+tracks/14/interp = 2
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, 0, 0, -0.034899496, 0.99939084, 0.35, 1, -0.6977379, -0.018270912, -0.018745841, 0.71587473, 0.75, 1, -0.96219146, -0.025195872, -0.007099346, 0.27111307, 1.15, 1, -0.8356219, -0.021881532, -0.014367716, 0.54868096, 1.4, 1, -0.39779612, -0.010416659, -0.02401512, 0.91710037, 1.65, 1, 0, 0, -0.02617695, 0.99965733)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Skeleton3D:LowerLeg.R")
+tracks/15/interp = 2
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.36699045, 0, 0, 0.9302247, 0.75, 1, 0.7969731, 0, 0, 0.6040148, 1.15, 1, 0.88646185, 0, 0, 0.46280164, 1.4, 1, 0.60196173, 0, 0, 0.7985249, 1.65, 1, 0, 0, 0, 1)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Skeleton3D:Foot.R")
+tracks/16/interp = 2
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.35, 1, 0.55534965, 0, 0, 0.831617, 0.75, 1, 0.2994061, 0, 0, 0.95412576, 1.15, 1, -0.37009403, 0, 0, 0.9289943, 1.4, 1, -0.318323, 0, 0, 0.9479823, 1.65, 1, 0, 0, 0, 1)
+tracks/17/type = "position_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Skeleton3D:Hips")
+tracks/17/interp = 2
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, 0, 0.12, -0.55, 0.35, 1, 0, 0.12, -0.55, 0.75, 1, 0, 0.13, -0.55, 1.15, 1, 0, 0.47, -0.13, 1.4, 1, 0, 0.78, -0.02, 1.65, 1, 0, 0.94, 0)
+
+[sub_resource type="Animation" id="Animation_357lv"]
+length = 1.7
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Skeleton3D:Hips")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.70710677, 0, 0, 0.70710677, 0.2, 1, 0.6691306, 0, 0, 0.7431448, 0.42, 1, 0.6946584, 0, 0, 0.7193398, 0.8, 1, 0.1305262, 0, 0, 0.9914449, 1, 1, 0.15643448, 0, 0, 0.98768836, 1.2, 1, 0.17364818, 0, 0, 0.9848077, 1.45, 1, 0.05233596, 0, 0, 0.9986295, 1.7, 1, 0, 0, 0, 1)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Skeleton3D:Spine")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, -0.15643448, 0, 0, 0.98768836, 0.42, 1, -0.043619387, 0, 0, 0.99904823, 0.8, 1, 0.1305262, 0, 0, 0.9914449, 1, 1, 0.1391731, 0, 0, 0.99026805, 1.2, 1, 0.15643448, 0, 0, 0.98768836, 1.45, 1, 0.06975647, 0, 0, 0.9975641, 1.7, 1, 0.017452406, 0, 0, 0.9998477)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Skeleton3D:Chest")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, -0.08715574, 0, 0, 0.9961947, 0.42, 1, 0, 0, 0, 1, 0.8, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1.2, 1, 0, 0, 0, 1, 1.45, 1, 0, 0, 0, 1, 1.7, 1, 0, 0, 0, 1)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Skeleton3D:Neck")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.42, 1, 0, 0, 0, 1, 0.8, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1.2, 1, 0, 0, 0, 1, 1.45, 1, 0, 0, 0, 1, 1.7, 1, 0, 0, 0, 1)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Skeleton3D:Head")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, -0.085089795, 0.215616, 0.018863954, 0.9725809, 0.2, 1, -0.21643962, 0, 0, 0.976296, 0.42, 1, -0.3007058, 0, 0, 0.95371693, 0.8, 1, -0.08715574, 0, 0, 0.9961947, 1, 1, -0.104528464, 0, 0, 0.9945219, 1.2, 1, -0.104528464, 0, 0, 0.9945219, 1.45, 1, 0, 0, 0, 1, 1.7, 1, 0, 0, 0, 1)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Skeleton3D:UpperArm.L")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, 0, 0, 0.58778524, 0.809017, 0.2, 1, -0.45326498, 0.08810579, 0.16924964, 0.8707139, 0.42, 1, -0.6929663, 0.04845692, 0.050178606, 0.71758753, 0.8, 1, -0.21525395, 0.022624101, 0.10205072, 0.9709478, 1, 1, -0.24059664, 0.025287725, 0.101423524, 0.96498036, 1.2, 1, -0.2574012, 0.027053958, 0.100966744, 0.9606344, 1.45, 1, -0.08682408, 0.0075961226, 0.08682408, 0.9924039, 1.7, 1, 0, 0, 0.06104854, 0.9981348)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Skeleton3D:LowerArm.L")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, -0.043619387, 0, 0, 0.99904823, 0.2, 1, -0.4617486, 0, 0, 0.8870108, 0.42, 1, -0.043619387, 0, 0, 0.99904823, 0.8, 1, -0.25881904, 0, 0, 0.9659258, 1, 1, -0.27563736, 0, 0, 0.9612617, 1.2, 1, -0.3007058, 0, 0, 0.95371693, 1.45, 1, -0.17364818, 0, 0, 0.9848077, 1.7, 1, -0.08715574, 0, 0, 0.9961947)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Skeleton3D:Hand.L")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.42, 1, 0, 0, 0, 1, 0.8, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1.2, 1, 0, 0, 0, 1, 1.45, 1, 0, 0, 0, 1, 1.7, 1, 0, 0, 0, 1)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Skeleton3D:UpperArm.R")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, 0, 0, -0.58778524, 0.809017, 0.2, 1, -0.45326498, -0.08810579, -0.16924964, 0.8707139, 0.42, 1, -0.6929663, -0.04845692, -0.050178606, 0.71758753, 0.8, 1, -0.21525395, -0.022624101, -0.10205072, 0.9709478, 1, 1, -0.043380436, -0.0045594675, -0.10442898, 0.99357533, 1.2, 1, 0.08667829, 0.009110255, -0.10413071, 0.9907375, 1.45, 1, -0.043453403, -0.0038016797, -0.08707278, 0.9952466, 1.7, 1, 0, 0, -0.06104854, 0.9981348)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Skeleton3D:LowerArm.R")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, -0.043619387, 0, 0, 0.99904823, 0.2, 1, -0.4617486, 0, 0, 0.8870108, 0.42, 1, -0.043619387, 0, 0, 0.99904823, 0.8, 1, -0.25881904, 0, 0, 0.9659258, 1, 1, -0.2419219, 0, 0, 0.9702957, 1.2, 1, -0.21643962, 0, 0, 0.976296, 1.45, 1, -0.17364818, 0, 0, 0.9848077, 1.7, 1, -0.08715574, 0, 0, 0.9961947)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Skeleton3D:Hand.R")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.42, 1, 0, 0, 0, 1, 0.8, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1.2, 1, 0, 0, 0, 1, 1.45, 1, 0, 0, 0, 1, 1.7, 1, 0, 0, 0, 1)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Skeleton3D:UpperLeg.L")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, 0, 0, 0.034899496, 0.99939084, 0.2, 1, -0.20365861, 0.0053329887, 0.025627952, 0.978692, 0.42, 1, -0.66780126, 0.017486993, 0.019479163, 0.7438792, 0.8, 1, -0.12168008, 0.0031863053, 0.025982305, 0.99222416, 1, 1, -0.1273805, 0.003335576, 0.025963563, 0.9915084, 1.2, 1, -0.12269011, 0.003212754, 0.025979048, 0.9920997, 1.45, 1, -0.24444884, 0.0064011184, 0.025382247, 0.96930885, 1.7, 1, 0, 0, 0.02617695, 0.99965733)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Skeleton3D:LowerLeg.L")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0.38261563, 0, 0, 0.92390764, 0.42, 1, 0.6987046, 0, 0, 0.7154103, 0.8, 1, 0.7161234, 0, 0, 0.6979737, 1, 1, 0.69197637, 0, 0, 0.72192013, 1.2, 1, 0.6561913, 0, 0, 0.7545946, 1.45, 1, 0.48373997, 0, 0, 0.8752118, 1.7, 1, 0, 0, 0, 1)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Skeleton3D:Foot.L")
+tracks/13/interp = 2
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, -0.795904, 0, 0, 0.60542285, 0.42, 1, -0.7242676, 0, 0, 0.68951905, 0.8, 1, -0.7222898, 0, 0, 0.6915905, 1, 1, -0.7128343, 0, 0, 0.7013325, 1.2, 1, -0.6941589, 0, 0, 0.7198218, 1.45, 1, -0.3052921, 0, 0, 0.95225877, 1.7, 1, 0, 0, 0, 1)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Skeleton3D:UpperLeg.R")
+tracks/14/interp = 2
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, 0, 0, -0.034899496, 0.99939084, 0.2, 1, -0.20365861, -0.0053329887, -0.025627952, 0.978692, 0.42, 1, -0.6853015, -0.017945252, -0.019057823, 0.7277889, 0.8, 1, -0.14527664, -0.003804203, -0.025899049, 0.9890447, 1, 1, -0.5728528, -0.015000679, -0.021452561, 0.8192402, 1.2, 1, -0.7303708, -0.019125434, -0.01787318, 0.6825492, 1.45, 1, -0.3497406, -0.009158281, -0.024522614, 0.93648076, 1.7, 1, 0, 0, -0.02617695, 0.99965733)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Skeleton3D:LowerLeg.R")
+tracks/15/interp = 2
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0.38261563, 0, 0, 0.92390764, 0.42, 1, 0.71633303, 0, 0, 0.6977585, 0.8, 1, 0.7324449, 0, 0, 0.68082637, 1, 1, 0.9178867, 0, 0, 0.39684263, 1.2, 1, 0.76728296, 0, 0, 0.6413087, 1.45, 1, 0.48597234, 0, 0, 0.8739742, 1.7, 1, 0, 0, 0, 1)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Skeleton3D:Foot.R")
+tracks/16/interp = 2
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, -0.795904, 0, 0, 0.60542285, 0.42, 1, -0.725071, 0, 0, 0.6886741, 0.8, 1, -0.7221898, 0, 0, 0.691695, 1, 1, -0.65151507, 0, 0, 0.7586357, 1.2, 1, -0.22787562, 0, 0, 0.9736903, 1.45, 1, -0.20103376, 0, 0, 0.97958434, 1.7, 1, 0, 0, 0, 1)
+tracks/17/type = "position_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Skeleton3D:Hips")
+tracks/17/interp = 2
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, 0, 0.12, 0.17, 0.2, 1, 0, 0.2, 0.08, 0.42, 1, 0, 0.5, -0.12, 0.8, 1, 0, 0.55, -0.22, 1, 1, 0, 0.57, -0.18, 1.2, 1, 0, 0.6, -0.12, 1.45, 1, 0, 0.84, -0.03, 1.7, 1, 0, 0.94, 0)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_w5j5w"]
 radius = 0.2
 
-[node name="Player" type="CharacterBody3D" unique_id=1173951330]
+[node name="Player" type="CharacterBody3D" unique_id=290742190]
 collision_layer = 2
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
-script = ExtResource("1_dqkch")
+script = ExtResource("1_qlg0r")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=930937162]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2075864530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_smehm")
+shape = SubResource("CapsuleShape3D_y4r1p")
 
-[node name="Visual" type="Node3D" parent="." unique_id=171356273]
+[node name="Visual" type="Node3D" parent="." unique_id=1340414382]
 
-[node name="Mannequin" type="Node3D" parent="Visual" unique_id=1043579403 instance=ExtResource("2_qlg0r")]
+[node name="Mannequin" type="Node3D" parent="Visual" unique_id=678413796 instance=ExtResource("2_tuyoq")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=20199788]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=584348745]
 root_node = NodePath("../Visual/Mannequin")
-libraries/ = ExtResource("3_tuyoq")
+libraries/ = ExtResource("3_fjrip")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=967865822]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=929782134]
 root_node = NodePath("../Visual/Mannequin")
-tree_root = SubResource("AnimationNodeStateMachine_ha2mi")
+tree_root = SubResource("AnimationNodeStateMachine_au8ao")
 anim_player = NodePath("../AnimationPlayer")
+parameters/GetUpBack/speed/scale = 1.0
+parameters/GetUpFront/speed/scale = 1.0
 parameters/Mantle/speed/scale = 1.0
 parameters/Move/blend_position = 0.0
 parameters/Vault/speed/scale = 1.0
 
-[node name="TraversalVault" type="Node" parent="." unique_id=1233016998]
-script = ExtResource("4_fjrip")
+[node name="TraversalVault" type="Node" parent="." unique_id=736702824]
+script = ExtResource("4_smehm")
 debug_draw = true
 
-[node name="CameraPivot" type="Node3D" parent="." unique_id=1131211513]
+[node name="HitRagdoll" type="Node" parent="." unique_id=1873251953 node_paths=PackedStringArray("visual_root")]
+script = ExtResource("5_ur7pv")
+visual_root = NodePath("../Visual")
+ragdoll_bones = PackedStringArray()
+bone_radius = {
+"Chest": 0.11,
+"Head": 0.12,
+"Hips": 0.1,
+"LowerLeg.L": 0.065,
+"LowerLeg.R": 0.065,
+"Neck": 0.05,
+"Spine": 0.11,
+"UpperLeg.L": 0.075,
+"UpperLeg.R": 0.075
+}
+get_up_back_animation = SubResource("Animation_x4ucg")
+get_up_front_animation = SubResource("Animation_357lv")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=2038870806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=97459744]
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=568254889]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
-shape = SubResource("SphereShape3D_apa73")
+shape = SubResource("SphereShape3D_w5j5w")
 spring_length = 3.6
 margin = 0.15
 
-[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=897343597]
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=504663955]
 current = true
 fov = 70.0

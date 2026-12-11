@@ -65,94 +65,94 @@ height = 1.8
 [sub_resource type="BoxMesh" id="BoxMesh_h5eyy"]
 size = Vector3(0.2, 0.1, 0.3)
 
-[node name="VaultDemo" type="Node3D" unique_id=1236528360]
+[node name="VaultDemo" type="Node3D" unique_id=1368602229]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=228151169]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1902817174]
 environment = SubResource("Environment_wau0x")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=244606879]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=331271214]
 transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
 shadow_enabled = true
 
-[node name="Floor" type="StaticBody3D" parent="." unique_id=956300758]
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1605357182]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=772100993]
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=704411152]
 material_override = SubResource("StandardMaterial3D_nntmc")
 mesh = SubResource("BoxMesh_urwdn")
 
-[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=969129996]
+[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=1310707787]
 shape = SubResource("BoxShape3D_2slmk")
 
-[node name="LowBox" type="StaticBody3D" parent="." unique_id=206744899]
+[node name="LowBox" type="StaticBody3D" parent="." unique_id=180641350]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.4, -4)
 
-[node name="Mesh" type="MeshInstance3D" parent="LowBox" unique_id=1252325278]
+[node name="Mesh" type="MeshInstance3D" parent="LowBox" unique_id=298249539]
 material_override = SubResource("StandardMaterial3D_jnn4b")
 mesh = SubResource("BoxMesh_h1std")
 
-[node name="Collision" type="CollisionShape3D" parent="LowBox" unique_id=1756192244]
+[node name="Collision" type="CollisionShape3D" parent="LowBox" unique_id=1513346363]
 shape = SubResource("BoxShape3D_7y6li")
 
-[node name="Fence" type="StaticBody3D" parent="." unique_id=1704994193]
+[node name="Fence" type="StaticBody3D" parent="." unique_id=1544273463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, -4)
 
-[node name="Mesh" type="MeshInstance3D" parent="Fence" unique_id=1711242090]
+[node name="Mesh" type="MeshInstance3D" parent="Fence" unique_id=573647946]
 material_override = SubResource("StandardMaterial3D_sg4b2")
 mesh = SubResource("BoxMesh_cf5fw")
 
-[node name="Collision" type="CollisionShape3D" parent="Fence" unique_id=1812931099]
+[node name="Collision" type="CollisionShape3D" parent="Fence" unique_id=1591984373]
 shape = SubResource("BoxShape3D_whr0c")
 
-[node name="Block" type="StaticBody3D" parent="." unique_id=1503598654]
+[node name="Block" type="StaticBody3D" parent="." unique_id=1730343330]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.75, -5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Block" unique_id=2069975001]
+[node name="Mesh" type="MeshInstance3D" parent="Block" unique_id=983113834]
 material_override = SubResource("StandardMaterial3D_d1qeu")
 mesh = SubResource("BoxMesh_ilk7u")
 
-[node name="Collision" type="CollisionShape3D" parent="Block" unique_id=2111354447]
+[node name="Collision" type="CollisionShape3D" parent="Block" unique_id=1386844750]
 shape = SubResource("BoxShape3D_d3dsr")
 
-[node name="HighBlock" type="StaticBody3D" parent="." unique_id=289510163]
+[node name="HighBlock" type="StaticBody3D" parent="." unique_id=123498480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 1, -5)
 
-[node name="Mesh" type="MeshInstance3D" parent="HighBlock" unique_id=787523767]
+[node name="Mesh" type="MeshInstance3D" parent="HighBlock" unique_id=1312201121]
 material_override = SubResource("StandardMaterial3D_wxst2")
 mesh = SubResource("BoxMesh_nmqnf")
 
-[node name="Collision" type="CollisionShape3D" parent="HighBlock" unique_id=473642277]
+[node name="Collision" type="CollisionShape3D" parent="HighBlock" unique_id=1008924633]
 shape = SubResource("BoxShape3D_63bw5")
 
-[node name="DemoCharacter" type="CharacterBody3D" parent="." unique_id=383472999]
+[node name="DemoCharacter" type="CharacterBody3D" parent="." unique_id=19998544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 1)
 script = ExtResource("1_2sqem")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DemoCharacter" unique_id=2044338200]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DemoCharacter" unique_id=2126734260]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_jwk2q")
 
-[node name="Body" type="Node3D" parent="DemoCharacter" unique_id=1639171342]
+[node name="Body" type="Node3D" parent="DemoCharacter" unique_id=45987145]
 
-[node name="Capsule" type="MeshInstance3D" parent="DemoCharacter/Body" unique_id=1797756875]
+[node name="Capsule" type="MeshInstance3D" parent="DemoCharacter/Body" unique_id=212384625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_an0kh")
 
-[node name="Nose" type="MeshInstance3D" parent="DemoCharacter/Body" unique_id=1621081462]
+[node name="Nose" type="MeshInstance3D" parent="DemoCharacter/Body" unique_id=1705746114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.3)
 mesh = SubResource("BoxMesh_h5eyy")
 
-[node name="TraversalVault" type="Node" parent="DemoCharacter" unique_id=1066476875]
+[node name="TraversalVault" type="Node" parent="DemoCharacter" unique_id=1137109041]
 script = ExtResource("2_l5oy7")
 debug_draw = true
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=1410350218]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=128091596]
 transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 5, 8)
 current = true
 
-[node name="UI" type="CanvasLayer" parent="." unique_id=1228527427]
+[node name="UI" type="CanvasLayer" parent="." unique_id=229549432]
 
-[node name="Help" type="Label" parent="UI" unique_id=59883499]
+[node name="Help" type="Label" parent="UI" unique_id=216401072]
 offset_left = 12.0
 offset_top = 10.0
 offset_right = 12.0

@@ -24,7 +24,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/traversal_vault/plugin.cfg")
+enabled=PackedStringArray("res://addons/hit_ragdoll/plugin.cfg", "res://addons/traversal_vault/plugin.cfg")
 
 [input_devices]
 
@@ -34,6 +34,12 @@ pointing/emulate_touch_from_mouse=true
 
 3d_physics/layer_1="world"
 3d_physics/layer_2="character"
+3d_physics/layer_3="ragdoll"
+3d_physics/layer_4="props"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
 
 [rendering]
 

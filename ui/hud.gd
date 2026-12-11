@@ -29,11 +29,12 @@ func _process(_delta: float) -> void:
 	var names := {
 		"move": "Қозғалыс", "jump": "Секіру", "fall": "Құлау", "land": "Қону",
 		"vault": "Секіріп өту (vault)", "mantle": "Үстіне шығу (mantle)",
+		"ragdoll": "Құлады (ragdoll)", "getup": "Орнынан тұру",
 	}
 	var text := "Күй: %s\nЖылдамдық: %.1f м/с" % [names.get(String(_player.state), String(_player.state)), _player.get_speed()]
 	var info: Dictionary = _player.traversal.get_last_info()
 	if not info.is_empty():
 		var depth: float = info.get("depth", -1.0)
 		text += "\nСоңғы кедергі: биіктігі %.2f м, қалыңдығы %s" % [info.get("height", 0.0), ("%.1f м" % depth) if depth > 0.0 else "ұзын"]
-	text += "\n\nWASD / джойстик: жүру   Shift: баяу жүру\nSpace / батырма: секіру, кедергі алдында өту\nТышқанның оң батырмасы / оң жақ саусақ: камера"
+	text += "\n\nWASD / джойстик: жүру   Shift: баяу жүру\nSpace / батырма: секіру, кедергі алдында өту\nТышқанның оң батырмасы / оң жақ саусақ: камера\n1 / 2: жеңіл / күшті доп   3: мұнараға шығу"
 	_label.text = text

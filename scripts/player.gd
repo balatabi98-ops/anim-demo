@@ -34,6 +34,7 @@ signal state_changed(state: StringName)
 @onready var cam_pivot: Node3D = $CameraPivot
 @onready var spring: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var traversal: TraversalVault = $TraversalVault
+@onready var hit_ragdoll: HitRagdoll = $HitRagdoll
 
 var state: StringName = &"ground"
 var _yaw := PI # модель +Z-ке қарайды, ал бастапқы бағыт -Z (start facing -Z)
@@ -57,6 +58,9 @@ func _ready() -> void:
 	spring.add_excluded_object(get_rid())
 	traversal.traversal_started.connect(_on_traversal_started)
 	traversal.traversal_finished.connect(_on_traversal_finished)
+	hit_ragdoll.ragdoll_started.connect(_on_ragdoll_started)
+	hit_ragdoll.get_up_started.connect(_on_get_up_started)
+	hit_ragdoll.recovered.connect(_on_recovered)
 	_apply_visual_rotation()
 
 
@@ -79,6 +83,14 @@ func _physics_process(delta: float) -> void:
 		_jump_buf = jump_buffer
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
+
+	# Ragdoll немесе орнынан тұру кезінде денені HitRagdoll басқарады.
+	# While ragdolled or getting up, HitRagdoll owns the body.
+	if hit_ragdoll.is_busy():
+		velocity = Vector3.ZERO
+		_jump_buf = 0.0
+		_update_camera(delta)
+		return
 
 	if traversal.is_active():
 		_face(traversal.get_direction(), delta)
@@ -212,6 +224,9 @@ func _set_state(s: StringName) -> void:
 
 func _update_camera(delta: float) -> void:
 	var target := global_position + Vector3.UP * camera_height
+	if hit_ragdoll.is_ragdoll():
+		# Камера құлаған денеге қарайды. Follow the falling body.
+		target = hit_ragdoll.get_body_position() + Vector3.UP * 0.6
 	cam_pivot.global_position = cam_pivot.global_position.lerp(target, clampf(camera_follow_speed * delta, 0.0, 1.0))
 	cam_pivot.rotation_degrees = Vector3(_cam_pitch, _cam_yaw, 0.0)
 
@@ -228,6 +243,53 @@ func _on_traversal_started(kind: StringName, duration: float, _info: Dictionary)
 func _on_traversal_finished(_kind: StringName) -> void:
 	_air_time = 0.0
 	_set_state(&"Move")
+
+
+func _on_ragdoll_started(_reason: StringName) -> void:
+	_land_timer = 0.0
+	_jumped = false
+	_set_state(&"Fall")
+	state = &"ragdoll"
+	state_changed.emit(state)
+
+
+func _on_get_up_started(face_up: bool, duration: float) -> void:
+	var node := &"GetUpBack" if face_up else &"GetUpFront"
+	var anim_len := 1.65 if face_up else 1.7
+	anim_tree.set("parameters/%s/speed/scale" % node, anim_len / duration)
+	# Тұру ragdoll қалпынан басталады, сондықтан бірден ауысамыз. Cut in at once.
+	_playback.start(node)
+	state = &"getup"
+	state_changed.emit(state)
+
+
+func _on_recovered() -> void:
+	# HitRagdoll кейіпкерді жатқан жерге бұрды, сол бағытты аламыз. Take over its facing.
+	_yaw = wrapf(visual.rotation.y, -PI, PI)
+	_lean = 0.0
+	_air_time = 0.0
+	_land_timer = 0.0
+	velocity = Vector3.ZERO
+	_apply_visual_rotation()
+	_set_state(&"Move")
+
+
+## Кейіпкерді берілген жерге қою (зертхана батырмасы үшін). Teleport (lab button).
+func teleport(pos: Vector3, yaw: float) -> void:
+	if hit_ragdoll.is_busy():
+		return
+	global_position = pos
+	velocity = Vector3.ZERO
+	_yaw = yaw
+	_cam_yaw = rad_to_deg(yaw) - 180.0
+	_air_time = 0.0
+	_apply_visual_rotation()
+	cam_pivot.global_position = pos + Vector3.UP * camera_height
+
+
+## Кеуденің әлемдегі орны (доп осыған лақтырылады). Chest position, the ball's target.
+func get_chest_position() -> Vector3:
+	return hit_ragdoll.get_body_position() + Vector3.UP * 0.35
 
 
 ## HUD үшін жылдамдық. (Horizontal speed for the HUD.)

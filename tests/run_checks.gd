@@ -146,5 +146,142 @@ func _run() -> void:
 	await _frames(30)
 	_check(player.global_position.y > 1.5, "walked up the stairs (y=%.2f)" % player.global_position.y)
 
+	await _ragdoll_checks()
+	await _ragdoll_demo_checks()
+
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
+
+
+# ------------------------------------------------------------------ ragdoll (stage 2)
+
+var _hits: Array = []
+var _ragdoll_reasons: Array = []
+var _recovered := 0
+
+
+func _wait_until(cond: Callable, max_frames: int) -> int:
+	for i in max_frames:
+		if cond.call():
+			return i
+		await physics_frame
+	return -1
+
+
+func _ragdoll_checks() -> void:
+	var hr: HitRagdoll = player.get_node("HitRagdoll")
+	var panel = lab.get_node("RagdollPanel")
+	var tree: AnimationTree = player.get_node("AnimationTree")
+	var playback: AnimationNodeStateMachinePlayback = tree.get("parameters/playback")
+	hr.hit_received.connect(func(p, j, strong): _hits.append([p, j, strong]))
+	hr.ragdoll_started.connect(func(r): _ragdoll_reasons.append(r))
+	hr.recovered.connect(func(): _recovered += 1)
+
+	print("== Ragdoll setup")
+	_check(hr.simulator != null and hr.simulator.get_child_count() >= 10, "physical bones built (%d)" % (hr.simulator.get_child_count() if hr.simulator else 0))
+
+	print("== Light ball: flinch, no fall")
+	await _place(Vector3(0, 0.05, 2))
+	panel.throw_ball(&"light")
+	var f := await _wait_until(func(): return not _hits.is_empty(), 90)
+	_check(f >= 0, "light ball hit the character (frame %d)" % f)
+	if f >= 0:
+		_check(not _hits[0][2], "light hit is not strong (impulse %.1f)" % (_hits[0][1] as Vector3).length())
+	await _frames(3)
+	_check(not hr.flinch.is_settled(), "upper body flinches")
+	await _frames(60)
+	_check(not hr.is_busy() and player.is_on_floor(), "still standing after light hit")
+	_check(hr.flinch.is_settled(), "flinch settles back")
+
+	print("== Heavy ball: ragdoll and get up")
+	await _place(Vector3(0, 0.05, 2))
+	var hips_before := hr.get_body_position()
+	_hits.clear()
+	panel.throw_ball(&"heavy")
+	f = await _wait_until(func(): return hr.is_ragdoll(), 90)
+	_check(f >= 0, "heavy ball starts ragdoll (frame %d)" % f)
+	if f >= 0:
+		_check(_hits.size() > 0 and _hits[0][2], "hit counted as strong (impulse %.1f)" % ((_hits[0][1] as Vector3).length() if _hits.size() > 0 else 0.0))
+		await _frames(2)
+		_check(hr.get_body_position().distance_to(hips_before) < 0.4, "ragdoll starts from the current pose (moved %.2f m)" % hr.get_body_position().distance_to(hips_before))
+		await _frames(70)
+		_check(hr.get_body_position().y < 0.45, "body fell down (hips y=%.2f)" % hr.get_body_position().y)
+		_check(player.state == &"ragdoll", "HUD state ragdoll (%s)" % player.state)
+		var lie_end := hr.get_body_position()
+		f = await _wait_until(func(): return hr.is_getting_up(), 400)
+		_check(f >= 0, "starts getting up (after %d more frames)" % f)
+		if f >= 0:
+			var gp := String(playback.get_current_node())
+			_check(gp.begins_with("GetUp"), "anim state %s" % gp)
+			_check(Vector2(player.global_position.x - lie_end.x, player.global_position.z - lie_end.z).length() < 0.9, "root moved to the body (%.2f m)" % Vector2(player.global_position.x - lie_end.x, player.global_position.z - lie_end.z).length())
+			f = await _wait_until(func(): return not hr.is_busy(), 200)
+			_check(f >= 0, "recovered (%d frames)" % f)
+			await _frames(30)
+			_check(player.is_on_floor() and absf(player.global_position.y) < 0.1, "back on the floor (y=%.2f)" % player.global_position.y)
+			_check(String(playback.get_current_node()) == "Move", "anim back to Move (%s)" % playback.get_current_node())
+			_check(hr.get_body_position().y > 0.8, "standing upright (hips y=%.2f)" % hr.get_body_position().y)
+			Input.action_press("move_forward")
+			await _frames(50)
+			_check(player.get_speed() > 2.0, "can run again (%.2f m/s)" % player.get_speed())
+			Input.action_release("move_forward")
+			await _frames(30)
+
+	print("== Walk off a 2 m block: no ragdoll")
+	_ragdoll_reasons.clear()
+	await _place(Vector3(4, 2.05, -14.0))
+	player.teleport(Vector3(4, 2.05, -14.0), PI)
+	Input.action_press("move_forward")
+	await _frames(50)
+	Input.action_release("move_forward")
+	await _frames(40)
+	_check(_ragdoll_reasons.is_empty() and player.is_on_floor() and player.global_position.y < 0.2, "landed on feet (y=%.2f, ragdolls=%d)" % [player.global_position.y, _ragdoll_reasons.size()])
+
+	print("== Fall from the 4 m tower: ragdoll in the air, then get up")
+	await _frames(10)
+	panel.go_to_tower()
+	await _frames(10)
+	_check(player.is_on_floor() and player.global_position.y > 3.9, "standing on the tower (y=%.2f)" % player.global_position.y)
+	_ragdoll_reasons.clear()
+	var air_y := -1.0
+	Input.action_press("move_forward")
+	f = await _wait_until(func(): return hr.is_ragdoll(), 120)
+	air_y = player.global_position.y
+	Input.action_release("move_forward")
+	_check(f >= 0 and _ragdoll_reasons.has(&"fall"), "fall starts ragdoll (reasons %s)" % [_ragdoll_reasons])
+	_check(air_y > 0.5, "ragdoll began in the air (y=%.2f)" % air_y)
+	var n := _recovered
+	f = await _wait_until(func(): return _recovered > n, 600)
+	_check(f >= 0, "got up after the fall")
+	await _frames(20)
+	_check(player.is_on_floor() and player.global_position.y < 0.2, "standing on the ground (y=%.2f)" % player.global_position.y)
+
+
+
+func _ragdoll_demo_checks() -> void:
+	print("== hit_ragdoll addon demo scene")
+	lab.queue_free()
+	await _frames(5)
+	var demo: Node = load("res://addons/hit_ragdoll/demo/ragdoll_demo.tscn").instantiate()
+	root.add_child(demo)
+	await _frames(30)
+	var hr: HitRagdoll = demo.get_node("Dummy/HitRagdoll")
+	var dummy: CharacterBody3D = demo.get_node("Dummy")
+	_check(dummy.is_on_floor() and not hr.is_busy(), "demo dummy stands")
+	demo._hit_from_camera(15.0)
+	await _frames(20)
+	_check(not hr.is_busy(), "demo light hit: no fall")
+	demo._hit_from_camera(90.0)
+	await _frames(5)
+	_check(hr.is_ragdoll(), "demo strong hit: ragdoll")
+	var f := await _wait_until(func(): return not hr.is_busy(), 600)
+	_check(f >= 0, "demo dummy got up")
+	demo._drop()
+	f = await _wait_until(func(): return hr.is_ragdoll(), 120)
+	_check(f >= 0, "demo drop from 5 m: ragdoll")
+	f = await _wait_until(func(): return not hr.is_busy(), 600)
+	await _frames(20)
+	_check(f >= 0 and dummy.is_on_floor(), "demo dummy up again after drop")
+	demo._throw_ball()
+	f = await _wait_until(func(): return hr.is_busy(), 90)
+	_check(f >= 0, "demo ball knocks the dummy down")
+	demo.queue_free()

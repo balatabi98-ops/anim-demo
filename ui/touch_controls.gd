@@ -38,6 +38,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
+			if _blocked(t.position):
+				return
 			if t.position.distance_to(_jump_center()) <= jump_button_radius * 1.25 and _jump_index == -1:
 				_jump_index = t.index
 				Input.action_press("jump")
@@ -72,6 +74,15 @@ func _input(event: InputEvent) -> void:
 		elif d.index == _look_index:
 			get_tree().call_group("camera_look", "look_delta", d.relative, true)
 		get_viewport().set_input_as_handled()
+
+
+## Батырмалар үстіндегі саусақты өткізіп жібереміз. Touches on UI buttons are left alone.
+func _blocked(pos: Vector2) -> bool:
+	for c in get_tree().get_nodes_in_group("touch_block"):
+		var ctl := c as Control
+		if ctl and ctl.is_visible_in_tree() and ctl.get_global_rect().has_point(pos):
+			return true
+	return false
 
 
 func _set_move(v: Vector2) -> void:

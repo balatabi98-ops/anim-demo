@@ -9,7 +9,8 @@ extends SceneTree
 ##   LowerArm X теріс = шынтақ бүгу, Spine X оң = алға еңкею,
 ##   .L қолы Z оң = сыртқа (out), .R қолы Z теріс = сыртқа.
 
-const OUT_DIR := "res://characters/mannequin/"
+const OUT_DIRS := ["res://characters/mannequin/", "res://addons/hit_ragdoll/demo/mannequin/"]
+var OUT_DIR := ""
 const SKEL := "Skeleton3D:"
 
 const BONES := [
@@ -39,9 +40,13 @@ const ROT_BONES := ["Hips", "Spine", "Chest", "Neck", "Head",
 
 
 func _initialize() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	_build_scene()
-	_build_library()
+	# Addon демосы өз көшірмесін алады, сонда addon жеке жұмыс істейді.
+	# The hit_ragdoll demo gets its own copy so the addon stays self-contained.
+	for dir in OUT_DIRS:
+		OUT_DIR = dir
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+		_build_scene()
+		_build_library()
 	print("mannequin built")
 	quit()
 
@@ -149,6 +154,8 @@ func _build_library() -> void:
 	lib.add_animation(&"land", _anim(_land(), 0.4, false))
 	lib.add_animation(&"vault", _anim(_vault(), 0.9, false))
 	lib.add_animation(&"mantle", _anim(_mantle(), 1.1, false))
+	lib.add_animation(&"getup_back", _anim(_getup_back(), 1.65, false))
+	lib.add_animation(&"getup_front", _anim(_getup_front(), 1.7, false))
 	var err := ResourceSaver.save(lib, OUT_DIR + "mannequin_anims.tres")
 	assert(err == OK)
 
@@ -171,7 +178,8 @@ func _anim(keys: Array, length: float, loop: bool) -> Animation:
 	a.track_set_interpolation_type(pt, Animation.INTERPOLATION_CUBIC)
 	for k in keys:
 		var y: float = (k[1] as Dictionary).get("hips_y", 0.0)
-		a.position_track_insert_key(pt, k[0], Vector3(0, 0.95 + y, 0))
+		var z: float = (k[1] as Dictionary).get("hips_z", 0.0)
+		a.position_track_insert_key(pt, k[0], Vector3(0, 0.95 + y, z))
 	return a
 
 
@@ -374,3 +382,134 @@ func _mantle() -> Array:
 		"hips_y": -0.15,
 	}
 	return [[0.0, reach_up], [0.33, pull], [0.62, push], [0.85, step_up], [1.1, _stand()]]
+
+
+# ---------------------------------------------------------------- get-up (ragdoll)
+# Жатқан қалыптан тұру. Аяқтар екі буынды IK арқылы есептеледі, сонда табан еденде тұрады.
+# Get-up clips. Legs are solved with a tiny 2-bone IK so the feet stay planted.
+# Бұрыш: X оң = артқа (тізе бүгу), теріс = алға. Angle convention as above.
+
+const THIGH := 0.42
+const SHIN := 0.42
+
+
+## hips: жамбас биіктігі мен Z орны (метр), pitch: жамбастың X бұрышы (градус),
+## ankle_l / ankle_r: Vector2(y, z) тобық орны. Returns a pose Dictionary.
+func _legs_pose(base: Dictionary, hips_y: float, hips_z: float, pitch: float, ankle_l: Vector2, ankle_r: Vector2) -> Dictionary:
+	var p := base.duplicate()
+	p["Hips"] = Vector3(pitch, 0, 0)
+	p["hips_y"] = hips_y - 0.95
+	p["hips_z"] = hips_z
+	var pr := deg_to_rad(pitch)
+	# Жамбас буыны жамбас сүйегінен 5 см төмен. Hip joint is 5 cm below the hips bone.
+	var hip := Vector2(hips_y - 0.05 * cos(pr), hips_z - 0.05 * sin(pr))
+	var side := {"L": ankle_l, "R": ankle_r}
+	for s in side:
+		var ang := _leg_ik(hip, side[s], pitch)
+		var zs := 3.0 if s == "L" else -3.0
+		p["UpperLeg." + s] = Vector3(ang.x, 0, zs)
+		p["LowerLeg." + s] = Vector3(ang.y, 0, 0)
+		p["Foot." + s] = Vector3(ang.z, 0, 0)
+	return p
+
+
+## Екі буынды IK (YZ жазықтығы). Returns Vector3(thigh local, knee, foot local) in degrees.
+func _leg_ik(hip: Vector2, ankle: Vector2, pitch: float) -> Vector3:
+	var d_vec := ankle - hip
+	var d := clampf(d_vec.length(), 0.05, THIGH + SHIN - 0.001)
+	# Бағыт бұрышы: (0, -cos, -sin) = бағыт. World angle of hip->ankle.
+	# d_vec.x = y (биіктік), d_vec.y = z. Vector2 holds (y, z).
+	var phi := atan2(-d_vec.y, -d_vec.x)
+	var alpha := acos(clampf((THIGH * THIGH + d * d - SHIN * SHIN) / (2.0 * THIGH * d), -1.0, 1.0))
+	var knee := PI - acos(clampf((THIGH * THIGH + SHIN * SHIN - d * d) / (2.0 * THIGH * SHIN), -1.0, 1.0))
+	var thigh_world := phi - alpha
+	var shin_world := thigh_world + knee
+	return Vector3(rad_to_deg(thigh_world) - pitch, rad_to_deg(knee), -rad_to_deg(shin_world))
+
+
+func _getup_back() -> Array:
+	# Шалқасынан жатыр, бас артта (-Z), аяқ алда (+Z). Lying on the back, feet toward +Z.
+	var z0 := -0.55
+	var lying := {
+		"Hips": Vector3(-90, 0, 0), "Head": Vector3(5, 0, 0),
+		"UpperArm.L": Vector3(0, 0, 18), "UpperArm.R": Vector3(0, 0, -18),
+		"LowerArm.L": Vector3(-8, 0, 0), "LowerArm.R": Vector3(-8, 0, 0),
+		"UpperLeg.L": Vector3(0, 0, 4), "UpperLeg.R": Vector3(0, 0, -4),
+		"hips_y": 0.12 - 0.95, "hips_z": z0,
+	}
+	# Отырады, қолдар артта тіреу. Sits up, hands behind for support.
+	var sit := _legs_pose({
+		"Spine": Vector3(18, 0, 0), "Chest": Vector3(10, 0, 0), "Head": Vector3(-8, 0, 0),
+		"UpperArm.L": Vector3(40, 0, 20), "UpperArm.R": Vector3(40, 0, -20),
+		"LowerArm.L": Vector3(-5, 0, 0), "LowerArm.R": Vector3(-5, 0, 0),
+	}, 0.12, z0, -22, Vector2(0.06, z0 + 0.84), Vector2(0.06, z0 + 0.8))
+	# Тізелерді бүгіп, аяқты жақындатады. Knees up, feet pulled in.
+	var tuck := _legs_pose({
+		"Spine": Vector3(25, 0, 0), "Chest": Vector3(12, 0, 0), "Head": Vector3(-15, 0, 0),
+		"UpperArm.L": Vector3(-55, 0, 18), "UpperArm.R": Vector3(-55, 0, -18),
+		"LowerArm.L": Vector3(-25, 0, 0), "LowerArm.R": Vector3(-25, 0, 0),
+	}, 0.13, z0, 8, Vector2(0.06, z0 + 0.55), Vector2(0.06, z0 + 0.5))
+	# Салмақ аяқ үстіне ауып, отырып-тұру. Weight over the feet, deep squat.
+	var squat := _legs_pose({
+		"Spine": Vector3(25, 0, 0), "Chest": Vector3(10, 0, 0), "Head": Vector3(-25, 0, 0),
+		"UpperArm.L": Vector3(-50, 0, 15), "UpperArm.R": Vector3(-50, 0, -15),
+		"LowerArm.L": Vector3(-30, 0, 0), "LowerArm.R": Vector3(-30, 0, 0),
+	}, 0.47, z0 + 0.42, 32, Vector2(0.06, z0 + 0.55), Vector2(0.06, z0 + 0.52))
+	var rise := _legs_pose({
+		"Spine": Vector3(10, 0, 0), "Head": Vector3(-8, 0, 0),
+		"UpperArm.L": Vector3(-15, 0, 10), "UpperArm.R": Vector3(-15, 0, -10),
+		"LowerArm.L": Vector3(-20, 0, 0), "LowerArm.R": Vector3(-20, 0, 0),
+	}, 0.78, -0.02, 10, Vector2(0.06, 0.0), Vector2(0.06, -0.03))
+	var stand := _stand()
+	stand["hips_z"] = 0.0
+	return [[0.0, lying], [0.35, sit], [0.75, tuck], [1.15, squat], [1.4, rise], [1.65, stand]]
+
+
+func _getup_front() -> Array:
+	# Етпетінен жатыр, бас алда (+Z). Lying face down, head toward +Z.
+	var z0 := 0.17
+	var lying := {
+		"Hips": Vector3(90, 0, 0), "Head": Vector3(-10, 25, 0),
+		"UpperArm.L": Vector3(0, 0, 72), "UpperArm.R": Vector3(0, 0, -72),
+		"LowerArm.L": Vector3(-5, 0, 0), "LowerArm.R": Vector3(-5, 0, 0),
+		"UpperLeg.L": Vector3(0, 0, 4), "UpperLeg.R": Vector3(0, 0, -4),
+		"hips_y": 0.12 - 0.95, "hips_z": z0,
+	}
+	# Қолмен итеріп, кеудесін көтереді. Push-up: chest rises on the hands.
+	var push := _legs_pose({
+		"Spine": Vector3(-18, 0, 0), "Chest": Vector3(-10, 0, 0), "Head": Vector3(-25, 0, 0),
+		"UpperArm.L": Vector3(-55, 0, 22), "UpperArm.R": Vector3(-55, 0, -22),
+		"LowerArm.L": Vector3(-55, 0, 0), "LowerArm.R": Vector3(-55, 0, 0),
+	}, 0.2, 0.08, 84, Vector2(0.1, -0.74), Vector2(0.1, -0.74))
+	# Қол мен тізеге тұрады. Pushes up onto hands and knees.
+	var crawl := _legs_pose({
+		"Spine": Vector3(-5, 0, 0), "Head": Vector3(-35, 0, 0),
+		"UpperArm.L": Vector3(-88, 0, 8), "UpperArm.R": Vector3(-88, 0, -8),
+		"LowerArm.L": Vector3(-5, 0, 0), "LowerArm.R": Vector3(-5, 0, 0),
+	}, 0.5, -0.12, 88, Vector2(0.1, -0.62), Vector2(0.1, -0.6))
+	# Тізерлеп отырады. Kneels upright.
+	var kneel := _legs_pose({
+		"Spine": Vector3(15, 0, 0), "Head": Vector3(-10, 0, 0),
+		"UpperArm.L": Vector3(-25, 0, 12), "UpperArm.R": Vector3(-25, 0, -12),
+		"LowerArm.L": Vector3(-30, 0, 0), "LowerArm.R": Vector3(-30, 0, 0),
+	}, 0.55, -0.22, 15, Vector2(0.1, -0.66), Vector2(0.1, -0.64))
+	# Оң аяқты көтеріп, алға әкеледі. Right foot swings forward.
+	var step := _legs_pose({
+		"Spine": Vector3(16, 0, 0), "Head": Vector3(-12, 0, 0),
+		"UpperArm.L": Vector3(-28, 0, 12), "UpperArm.R": Vector3(-5, 0, -12),
+		"LowerArm.L": Vector3(-32, 0, 0), "LowerArm.R": Vector3(-28, 0, 0),
+	}, 0.57, -0.18, 18, Vector2(0.11, -0.64), Vector2(0.2, -0.28))
+	# Оң аяқты алға қойып, көтеріледі. Right foot forward, lunge up.
+	var lunge := _legs_pose({
+		"Spine": Vector3(18, 0, 0), "Head": Vector3(-12, 0, 0),
+		"UpperArm.L": Vector3(-30, 0, 12), "UpperArm.R": Vector3(10, 0, -12),
+		"LowerArm.L": Vector3(-35, 0, 0), "LowerArm.R": Vector3(-25, 0, 0),
+	}, 0.6, -0.12, 20, Vector2(0.12, -0.6), Vector2(0.06, 0.08))
+	var rise := _legs_pose({
+		"Spine": Vector3(8, 0, 0),
+		"UpperArm.L": Vector3(-10, 0, 10), "UpperArm.R": Vector3(-5, 0, -10),
+		"LowerArm.L": Vector3(-20, 0, 0), "LowerArm.R": Vector3(-20, 0, 0),
+	}, 0.84, -0.03, 6, Vector2(0.06, -0.12), Vector2(0.06, 0.04))
+	var stand := _stand()
+	stand["hips_z"] = 0.0
+	return [[0.0, lying], [0.2, push], [0.42, crawl], [0.8, kneel], [1.0, step], [1.2, lunge], [1.45, rise], [1.7, stand]]

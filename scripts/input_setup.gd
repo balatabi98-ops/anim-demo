@@ -10,6 +10,9 @@ const ACTIONS := {
 	"jump": [KEY_SPACE],
 	"walk": [KEY_SHIFT],
 	"toggle_debug": [KEY_F1],
+	"throw_light": [KEY_1],
+	"throw_heavy": [KEY_2],
+	"go_tower": [KEY_3],
 }
 
 

@@ -70,6 +70,21 @@ func _build_player() -> void:
 	_own(tv, root)
 	tv.set("debug_draw", true)
 
+	# Соққы мен ragdoll жүйесі. Hit reactions + ragdoll addon.
+	var lib: AnimationLibrary = load("res://characters/mannequin/mannequin_anims.tres")
+	var hr := Node.new()
+	hr.name = "HitRagdoll"
+	hr.set_script(load("res://addons/hit_ragdoll/hit_ragdoll.gd"))
+	root.add_child(hr)
+	_own(hr, root)
+	hr.set("visual_root", visual)
+	hr.set("get_up_back_animation", lib.get_animation(&"getup_back"))
+	hr.set("get_up_front_animation", lib.get_animation(&"getup_front"))
+	hr.set("bone_radius", {
+		"Hips": 0.1, "Spine": 0.11, "Chest": 0.11, "Neck": 0.05, "Head": 0.12,
+		"UpperLeg.L": 0.075, "UpperLeg.R": 0.075, "LowerLeg.L": 0.065, "LowerLeg.R": 0.065,
+	})
+
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.45
@@ -126,14 +141,17 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_node(&"Land", _anim_node(&"land"), Vector2(550, 240))
 	sm.add_node(&"Vault", _timed(&"vault"), Vector2(300, 300))
 	sm.add_node(&"Mantle", _timed(&"mantle"), Vector2(100, 300))
+	sm.add_node(&"GetUpBack", _timed(&"getup_back"), Vector2(800, 0))
+	sm.add_node(&"GetUpFront", _timed(&"getup_front"), Vector2(800, 120))
 
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"Fall", &"Land", &"Vault", &"Mantle"]
+	var states := [&"Move", &"Jump", &"Fall", &"Land", &"Vault", &"Mantle", &"GetUpBack", &"GetUpFront"]
 	var xfade := {
 		&"Jump": 0.1, &"Fall": 0.25, &"Land": 0.08, &"Move": 0.2, &"Vault": 0.12, &"Mantle": 0.12,
+		&"GetUpBack": 0.0, &"GetUpFront": 0.0,
 	}
 	for a in states:
 		for b in states:
@@ -145,6 +163,8 @@ func _state_machine() -> AnimationNodeStateMachine:
 				tr.xfade_time = 0.3
 			if (a == &"Vault" or a == &"Mantle") and b == &"Move":
 				tr.xfade_time = 0.25
+			if (a == &"GetUpBack" or a == &"GetUpFront") and b == &"Move":
+				tr.xfade_time = 0.3
 			sm.add_transition(a, b, tr)
 	return sm
 
@@ -225,6 +245,12 @@ func _build_lab() -> void:
 	_block("StairsTop", Vector3(-14, 0.8, -7.6), Vector3(2.4, 1.6, 3.0), mantle_col, "")
 	_block("LedgeTower", Vector3(-14, 1.6, -11.6), Vector3(2.4, 3.2, 2.0), wall_col, "3.2 м")
 
+	# Құлау мұнарасы (ragdoll үшін): 4 м алаң және оған көтерілетін еңіс.
+	# Fall tower for the ragdoll demo: a 4 m platform with a ramp up to it.
+	var tower_col := Color(0.78, 0.45, 0.45)
+	_block("FallTower", Vector3(22, 2.0, -12), Vector3(3, 4, 3), tower_col, "Құлау мұнарасы 4 м\n(Fall tower)")
+	_ramp("FallRamp", Vector3(22, 0, -2.5), 4.0, 8.0, 2.4, tower_col.lightened(0.2))
+
 	var player: Node3D = load("res://scenes/player.tscn").instantiate()
 	player.name = "Player"
 	_add(_lab, player)
@@ -233,6 +259,12 @@ func _build_lab() -> void:
 	touch.name = "TouchControls"
 	touch.set_script(load("res://ui/touch_controls.gd"))
 	_add(_lab, touch)
+
+	var panel := CanvasLayer.new()
+	panel.name = "RagdollPanel"
+	panel.set_script(load("res://ui/ragdoll_panel.gd"))
+	_add(_lab, panel)
+	panel.set("player_path", NodePath("../Player"))
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
@@ -288,6 +320,34 @@ func _label(parent: Node3D, text: String, pos: Vector3) -> void:
 	l.pixel_size = 0.005
 	l.outline_size = 10
 	_add(parent, l)
+
+
+## Еңіс: base – төменгі шеті, биіктігі h, ұзындығы len (-Z бағытына көтеріледі).
+## Ramp rising toward -Z from [param base] to height [param h] over [param length].
+func _ramp(ramp_name: String, base: Vector3, h: float, length: float, width: float, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = ramp_name
+	_add(_geo, body)
+	var slope := atan2(h, length)
+	var real_len := sqrt(h * h + length * length)
+	var thick := 0.3
+	var normal := Vector3(0, length, h).normalized()
+	var top_mid := base + Vector3(0, h * 0.5, -length * 0.5)
+	body.position = top_mid - normal * thick * 0.5
+	body.rotation.x = slope
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width, thick, real_len)
+	mi.mesh = bm
+	mi.material_override = _material(color)
+	_add(body, mi)
+	var cs := CollisionShape3D.new()
+	cs.name = "Collision"
+	var shape := BoxShape3D.new()
+	shape.size = bm.size
+	cs.shape = shape
+	_add(body, cs)
 
 
 ## Көрінетін баспалдақтар + көрінбейтін еңіс (кейіпкер оңай көтеріледі).

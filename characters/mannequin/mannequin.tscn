@@ -96,9 +96,9 @@ rings = 4
 [sub_resource type="BoxMesh" id="BoxMesh_wfv2b"]
 size = Vector3(0.1, 0.07, 0.24)
 
-[node name="Mannequin" type="Node3D" unique_id=1043579403]
+[node name="Mannequin" type="Node3D" unique_id=678413796]
 
-[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=594207994]
+[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=1568476466]
 bones/0/name = "Hips"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
@@ -219,142 +219,142 @@ bones/16/position = Vector3(0, -0.42, 0)
 bones/16/rotation = Quaternion(0, 0, 0, 1)
 bones/16/scale = Vector3(1, 1, 1)
 
-[node name="Att_Hips" type="BoneAttachment3D" parent="Skeleton3D" unique_id=893604020]
+[node name="Att_Hips" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1724926598]
 bone_name = "Hips"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hips" unique_id=1789431436]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hips" unique_id=489000335]
 material_override = SubResource("StandardMaterial3D_16dpn")
 mesh = SubResource("BoxMesh_20l2j")
 
-[node name="Att_Spine" type="BoneAttachment3D" parent="Skeleton3D" unique_id=904011957]
+[node name="Att_Spine" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2137443412]
 bone_name = "Spine"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Spine" unique_id=821944925]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Spine" unique_id=1774435530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_16dpn")
 mesh = SubResource("BoxMesh_ny7mb")
 
-[node name="Att_Chest" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1857778450]
+[node name="Att_Chest" type="BoneAttachment3D" parent="Skeleton3D" unique_id=499066400]
 bone_name = "Chest"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Chest" unique_id=1661023806]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Chest" unique_id=259134165]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 material_override = SubResource("StandardMaterial3D_16dpn")
 mesh = SubResource("BoxMesh_0cg4w")
 
-[node name="Att_Neck" type="BoneAttachment3D" parent="Skeleton3D" unique_id=966808041]
+[node name="Att_Neck" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1272148083]
 bone_name = "Neck"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Neck" unique_id=1572563940]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Neck" unique_id=792967592]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_sjp1q")
 
-[node name="Att_Head" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1672026799]
+[node name="Att_Head" type="BoneAttachment3D" parent="Skeleton3D" unique_id=293511562]
 bone_name = "Head"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Head" unique_id=866698849]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Head" unique_id=2102652955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("SphereMesh_0ty5v")
 
-[node name="Mesh1" type="MeshInstance3D" parent="Skeleton3D/Att_Head" unique_id=2059483185]
+[node name="Mesh1" type="MeshInstance3D" parent="Skeleton3D/Att_Head" unique_id=1491000124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0.1)
 material_override = SubResource("StandardMaterial3D_p6ljv")
 mesh = SubResource("BoxMesh_rsy57")
 
-[node name="Att_UpperArm_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=799327823]
+[node name="Att_UpperArm_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1463271861]
 bone_name = "UpperArm.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperArm_L" unique_id=1442509640]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperArm_L" unique_id=1889269779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_iql8x")
 
-[node name="Att_LowerArm_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=569195731]
+[node name="Att_LowerArm_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1563424905]
 bone_name = "LowerArm.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerArm_L" unique_id=588412465]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerArm_L" unique_id=2001532938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_t2134")
 
-[node name="Att_Hand_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2108140694]
+[node name="Att_Hand_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1509295637]
 bone_name = "Hand.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hand_L" unique_id=1737537464]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hand_L" unique_id=555752797]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 material_override = SubResource("StandardMaterial3D_p6ljv")
 mesh = SubResource("BoxMesh_tr2n3")
 
-[node name="Att_UpperLeg_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=188714445]
+[node name="Att_UpperLeg_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=705776371]
 bone_name = "UpperLeg.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperLeg_L" unique_id=2068749138]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperLeg_L" unique_id=280250506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_fetqe")
 
-[node name="Att_LowerLeg_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1672768248]
+[node name="Att_LowerLeg_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=339603833]
 bone_name = "LowerLeg.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerLeg_L" unique_id=241221330]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerLeg_L" unique_id=1267543246]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_j5thi")
 
-[node name="Att_Foot_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1238757770]
+[node name="Att_Foot_L" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1957838157]
 bone_name = "Foot.L"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Foot_L" unique_id=45945756]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Foot_L" unique_id=993395503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0.06)
 material_override = SubResource("StandardMaterial3D_p6ljv")
 mesh = SubResource("BoxMesh_2vcwb")
 
-[node name="Att_UpperArm_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1237250177]
+[node name="Att_UpperArm_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1482732962]
 bone_name = "UpperArm.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperArm_R" unique_id=2073876764]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperArm_R" unique_id=1416464872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_ckepq")
 
-[node name="Att_LowerArm_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1222923186]
+[node name="Att_LowerArm_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=284258514]
 bone_name = "LowerArm.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerArm_R" unique_id=445124793]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerArm_R" unique_id=640015552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_rq3cw")
 
-[node name="Att_Hand_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=97205338]
+[node name="Att_Hand_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1053067757]
 bone_name = "Hand.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hand_R" unique_id=1105685827]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Hand_R" unique_id=1783964442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 material_override = SubResource("StandardMaterial3D_p6ljv")
 mesh = SubResource("BoxMesh_f6wy2")
 
-[node name="Att_UpperLeg_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=316145528]
+[node name="Att_UpperLeg_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=2107956053]
 bone_name = "UpperLeg.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperLeg_R" unique_id=1737906238]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_UpperLeg_R" unique_id=1502301379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_mgtog")
 
-[node name="Att_LowerLeg_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=853595602]
+[node name="Att_LowerLeg_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1576305902]
 bone_name = "LowerLeg.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerLeg_R" unique_id=281007419]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_LowerLeg_R" unique_id=1511461594]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
 material_override = SubResource("StandardMaterial3D_o531y")
 mesh = SubResource("CapsuleMesh_vo3bb")
 
-[node name="Att_Foot_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=653945856]
+[node name="Att_Foot_R" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1491688768]
 bone_name = "Foot.R"
 
-[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Foot_R" unique_id=1871313196]
+[node name="Mesh0" type="MeshInstance3D" parent="Skeleton3D/Att_Foot_R" unique_id=109821014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0.06)
 material_override = SubResource("StandardMaterial3D_p6ljv")
 mesh = SubResource("BoxMesh_wfv2b")
