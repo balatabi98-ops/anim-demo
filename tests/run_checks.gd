@@ -66,27 +66,89 @@ func _run() -> void:
 	var sp: float = player.get_speed()
 	_check(sp > 4.0, "reaches run speed (%.2f m/s)" % sp)
 	_check(player.global_position.z < -2.0, "moved toward -Z (z=%.2f)" % player.global_position.z)
-	var skel: Skeleton3D = player.get_node("Visual/Character/Armature/Skeleton3D")
-	var thigh := skel.find_bone("thigh_l")
-	var leg := skel.get_bone_pose_rotation(thigh)
-	var rest := skel.get_bone_rest(thigh).basis.get_rotation_quaternion()
-	_check(leg.angle_to(rest) > 0.1, "skeleton is animated while running (thigh %.2f rad from rest)" % leg.angle_to(rest))
 	var blend: float = tree.get("parameters/Move/locomotion/blend_position")
 	_check(blend > 4.0, "locomotion blend follows speed (%.2f)" % blend)
+	var skel: Skeleton3D = player.get_node("Visual/Character/Armature/Skeleton3D")
+	var thigh := skel.find_bone("thigh_l")
+	var rest := skel.get_bone_rest(thigh).basis.get_rotation_quaternion()
+	# Бір кадр циклдің кез келген нүктесіне түсуі мүмкін, сондықтан ең үлкен ауытқуды аламыз.
+	# A single frame can land anywhere in the cycle, so take the largest swing.
+	var swing := 0.0
+	for i in 12:
+		await physics_frame
+		swing = maxf(swing, skel.get_bone_pose_rotation(thigh).angle_to(rest))
+	_check(swing > 0.3, "skeleton is animated while running (thigh swings %.2f rad)" % swing)
 	Input.action_release("move_forward")
-	await _frames(40)
-	_check(player.get_speed() < 0.3, "stops when released (%.2f)" % player.get_speed())
+	await _frames(12)
+	_check(player.get_speed() < 0.3, "stops quickly, no long slide (%.2f m/s after 0.2 s)" % player.get_speed())
+	await _frames(20)
 
-	print("== Plain jump")
+	print("== Turning")
+	await _place(Vector3(0, 0.05, 2))
+	var yaw0: float = player._yaw
+	Input.action_press("move_back")
+	await _frames(12)
+	Input.action_release("move_back")
+	var turned := absf(wrapf(player._yaw - yaw0, -PI, PI))
+	_check(turned > PI * 0.9, "turns around 180 deg within 0.2 s (%.0f deg)" % rad_to_deg(turned))
+	await _frames(20)
+
+	print("== Facing a wall")
+	# Қабырғаға қиғаш итерілгенде де кейіпкер джойстик бағытына қарауы керек.
+	# Pushing diagonally into the side wall: face the stick, not the slide direction.
+	await _place(Vector3(12.0, 0.05, -12.0))
+	Input.action_press("move_right")
+	Input.action_press("move_forward")
+	await _frames(40)
+	var want := atan2(1.0, -1.0) # +X және -Z арасы (between +X and -Z)
+	var face_err := absf(wrapf(player._yaw - want, -PI, PI))
+	_check(face_err < 0.15, "faces the stick direction against a wall (error %.0f deg)" % rad_to_deg(face_err))
+	Input.action_release("move_forward")
+	await _frames(25)
+	face_err = absf(wrapf(player._yaw - PI * 0.5, -PI, PI))
+	_check(face_err < 0.15, "faces the wall straight on (error %.0f deg)" % rad_to_deg(face_err))
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(16)
+	_check(player.global_position.y > 0.35, "jumps while facing the wall (y=%.2f)" % player.global_position.y)
+	Input.action_release("move_right")
+	await _frames(40)
+
+	print("== Standing jump")
 	await _place(Vector3(0, 0.05, 2))
 	Input.action_press("jump")
 	await _frames(2)
 	Input.action_release("jump")
-	await _frames(10)
-	_check(player.global_position.y > 0.4, "jumps up (y=%.2f)" % player.global_position.y)
-	_check(String(playback.get_current_node()) in ["Jump", "Fall"], "anim Jump/Fall in air (%s)" % playback.get_current_node())
-	await _frames(60)
+	_check(player.is_on_floor() and String(playback.get_current_node()) == "JumpStand", "crouches before take-off (%s)" % playback.get_current_node())
+	await _frames(14)
+	_check(player.global_position.y > 0.35, "jumps up (y=%.2f)" % player.global_position.y)
+	_check(String(playback.get_current_node()) in ["JumpStand", "Fall"], "anim JumpStand/Fall in air (%s)" % playback.get_current_node())
+	var top := 0.0
+	var soft := false
+	for i in 60:
+		await physics_frame
+		top = maxf(top, player.global_position.y)
+		soft = soft or String(playback.get_current_node()) == "LandSoft"
+	_check(top > 0.45 and top < 0.75, "realistic jump height (%.2f m)" % top)
 	_check(player.is_on_floor(), "lands again")
+	_check(soft, "soft knee-dip landing after a small jump")
+
+	print("== Running jump")
+	await _place(Vector3(0, 0.05, 2))
+	Input.action_press("move_forward")
+	await _frames(40)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	_check(not player.is_on_floor() and String(playback.get_current_node()) == "Jump", "running jump takes off at once (%s)" % playback.get_current_node())
+	var hard := false
+	for i in 50:
+		await physics_frame
+		hard = hard or String(playback.get_current_node()) == "Land"
+	Input.action_release("move_forward")
+	_check(not hard, "no heavy landing after a normal running jump")
+	await _frames(30)
 
 	var vault_cases := [[0, 0.5], [1, 0.8], [2, 1.0], [3, 1.2]]
 	for c in vault_cases:

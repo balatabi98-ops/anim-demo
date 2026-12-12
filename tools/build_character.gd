@@ -58,8 +58,20 @@ const CLIPS := {
 ## vault: тізені көтеріп секіру (NinjaJump) + сол позадан қону. Екі кесіндінің
 ## шекарасындағы поза бірдей (тексерілген), сондықтан тігісі көрінбейді.
 ## vault = tuck jump take-off + landing; both share the same tuck pose at the seam.
+## jump_stand: тұрып секіру. Алдымен 0.1 с шоқиған позада тұрады (AnimationTree
+## тұрған позадан осы позаға жұмсақ ауысады), сосын итеріліп ұшады.
+## Төртінші сан берілсе - кесіндінің нақты ұзақтығы (басы = соңы болса, поза ұсталады).
+## jump_stand = standing jump: holds the crouch for 0.1 s (the tree blends into it
+## from idle), then pushes off. An optional 4th value sets the segment duration
+## (from == to holds that pose).
 const COMPOSITES := {
 	"vault": [["ninja_jump_start", 0.0, 0.42], ["ninja_jump_land", 0.0, 0.5]],
+	"jump_stand": [["ninja_jump_start", 0.02, 0.02, 0.1], ["ninja_jump_start", 0.02, 0.6]],
+	# jump_run: жүгіріп секіру - sprint циклінің ұшу сәті (артқы аяқ артта, алдыңғы алда)
+	# баяулатылып созылады, соңында алдыңғы аяқ жерге қарай түседі.
+	# jump_run = running leap: the sprint flight phase (rear leg back, lead leg forward)
+	# slowed down, the lead leg slowly reaching down for the landing.
+	"jump_run": [["sprint", 0.13, 0.23, 0.2], ["sprint", 0.23, 0.28, 0.6]],
 }
 const BAKE_FPS := 30.0
 
@@ -106,7 +118,10 @@ func _initialize() -> void:
 	for our_name: String in COMPOSITES:
 		var parts: Array = []
 		for seg: Array in COMPOSITES[our_name]:
-			parts.append([lib.get_animation(StringName(seg[0])), seg[1], seg[2]])
+			var part: Array = [lib.get_animation(StringName(seg[0])), seg[1], seg[2]]
+			if seg.size() > 3:
+				part.append(seg[3])
+			parts.append(part)
 		var anim := _concat(parts, skel)
 		anim.resource_name = our_name
 		anim.loop_mode = Animation.LOOP_NONE
@@ -121,7 +136,7 @@ func _initialize() -> void:
 
 
 ## Кесінділерді бір анимацияға 30 FPS-пен қайта жазады (кесу және тігу).
-## Resamples [anim, from, to] segments back to back into one new animation.
+## Resamples [anim, from, to, (duration)] segments back to back into one new animation.
 func _concat(parts: Array, skel: Skeleton3D) -> Animation:
 	var out := Animation.new()
 	var keys := {} # "type|path" -> [type, path]
@@ -133,7 +148,7 @@ func _concat(parts: Array, skel: Skeleton3D) -> Animation:
 				keys["%d|%s" % [ty, a.track_get_path(i)]] = [ty, a.track_get_path(i)]
 	var total := 0.0
 	for part: Array in parts:
-		total += float(part[2]) - float(part[1])
+		total += _part_duration(part)
 	out.length = total
 	for k: String in keys:
 		var ty: int = keys[k][0]
@@ -149,11 +164,13 @@ func _concat(parts: Array, skel: Skeleton3D) -> Animation:
 			var from: float = part[1]
 			var to: float = part[2]
 			var src := a.find_track(path, ty)
-			var n := maxi(1, ceili((to - from) * BAKE_FPS))
+			var dur := _part_duration(part)
+			var n := maxi(1, ceili(dur * BAKE_FPS))
 			var last := pi == parts.size() - 1
 			for f in (n + 1 if last else n):
-				var st := minf(from + f / BAKE_FPS, to)
-				var t := offset + (st - from)
+				var u := float(f) / n
+				var st := lerpf(from, to, u)
+				var t := offset + dur * u
 				match ty:
 					Animation.TYPE_POSITION_3D:
 						out.position_track_insert_key(ti, t, a.position_track_interpolate(src, st) if src >= 0 else rest.origin)
@@ -161,8 +178,16 @@ func _concat(parts: Array, skel: Skeleton3D) -> Animation:
 						out.rotation_track_insert_key(ti, t, a.rotation_track_interpolate(src, st) if src >= 0 else rest.basis.get_rotation_quaternion())
 					Animation.TYPE_SCALE_3D:
 						out.scale_track_insert_key(ti, t, a.scale_track_interpolate(src, st) if src >= 0 else rest.basis.get_scale())
-			offset += to - from
+			offset += dur
 	return out
+
+
+## Кесінді ұзақтығы: берілсе - соны, әйтпесе бастапқы ұзындығы.
+## Segment duration: explicit 4th value, else the source span.
+func _part_duration(part: Array) -> float:
+	if part.size() > 3:
+		return float(part[3])
+	return absf(float(part[2]) - float(part[1]))
 
 
 func _gltf_player(path: String) -> AnimationPlayer:

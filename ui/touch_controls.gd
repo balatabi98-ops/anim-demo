@@ -83,11 +83,11 @@ func _input(event: InputEvent) -> void:
 ## Джойстик орнында қалады, тек тұтқасы саусақпен бірге шеңбер ішінде жүреді.
 ## Base stays fixed; only the knob follows the finger, clamped to the ring.
 func _update_joystick(finger: Vector2) -> void:
-	var offset := finger - _joy_center()
-	_set_sprint(offset.length() > joystick_radius * sprint_pull_scale)
-	offset = offset.limit_length(joystick_radius)
-	_joy_knob = offset
-	_set_move(offset / joystick_radius)
+	var knob_offset := finger - _joy_center()
+	_set_sprint(knob_offset.length() > joystick_radius * sprint_pull_scale)
+	knob_offset = knob_offset.limit_length(joystick_radius)
+	_joy_knob = knob_offset
+	_set_move(knob_offset / joystick_radius)
 
 
 func _set_sprint(on: bool) -> void:

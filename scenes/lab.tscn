@@ -334,12 +334,12 @@ size = Vector3(1.54, 0.82, 0.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_nfey7"]
 size = Vector3(0.56, 0.87, 0.56)
 
-[node name="Lab" type="Node3D" unique_id=2124877104]
+[node name="Lab" type="Node3D" unique_id=1807240515]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1845149165]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=307357197]
 environment = SubResource("Environment_hxoer")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=475691315]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1559122244]
 transform = Transform3D(0.81915206, 0.4262504, -0.38379753, 0, 0.66913056, 0.74314487, 0.57357645, -0.6087487, 0.54811966, 0, 0, 0)
 light_color = Color(1, 0.96, 0.9, 1)
 light_energy = 1.25
@@ -347,34 +347,34 @@ shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 45.0
 
-[node name="Geometry" type="Node3D" parent="." unique_id=1602496900]
+[node name="Geometry" type="Node3D" parent="." unique_id=1463490981]
 
-[node name="Floor" type="StaticBody3D" parent="Geometry" unique_id=598849657]
+[node name="Floor" type="StaticBody3D" parent="Geometry" unique_id=191258156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -10)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor" unique_id=272643757]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor" unique_id=1002501025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_h0d28")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor" unique_id=1193316844]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor" unique_id=1038750772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 material_override = ExtResource("1_m131j")
 mesh = SubResource("BoxMesh_yyhnv")
 
-[node name="Vault_0" type="StaticBody3D" parent="Geometry" unique_id=2091286243]
+[node name="Vault_0" type="StaticBody3D" parent="Geometry" unique_id=357877633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -7)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_0" unique_id=1469534478]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_0" unique_id=1241683071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
 shape = SubResource("BoxShape3D_w0nm4")
 
-[node name="Crate0" type="Node3D" parent="Geometry/Vault_0" unique_id=958908805 instance=ExtResource("2_ds7rc")]
+[node name="Crate0" type="Node3D" parent="Geometry/Vault_0" unique_id=460902991 instance=ExtResource("2_ds7rc")]
 transform = Transform3D(0.052335974, 0, 0.9986295, 0, 1, 0, -0.9986295, 0, 0.052335974, -0.58, 0, 0)
 
-[node name="Crate1" type="Node3D" parent="Geometry/Vault_0" unique_id=2085670753 instance=ExtResource("2_ds7rc")]
+[node name="Crate1" type="Node3D" parent="Geometry/Vault_0" unique_id=128247906 instance=ExtResource("2_ds7rc")]
 transform = Transform3D(-0.06975648, 0, 0.9975641, 0, 1, 0, -0.9975641, 0, -0.06975648, 0.58, 0, 0)
 
-[node name="Label" type="Label3D" parent="Geometry/Vault_0" unique_id=2110020357]
+[node name="Label" type="Label3D" parent="Geometry/Vault_0" unique_id=95207633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -383,16 +383,16 @@ text = "0.45 м
 font_size = 40
 outline_size = 10
 
-[node name="Vault_1" type="StaticBody3D" parent="Geometry" unique_id=1716987012]
+[node name="Vault_1" type="StaticBody3D" parent="Geometry" unique_id=1408445137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -7)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_1" unique_id=923138299]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_1" unique_id=2035927637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
 shape = SubResource("BoxShape3D_06ujv")
 
-[node name="Model" type="Node3D" parent="Geometry/Vault_1" unique_id=1643261663 instance=ExtResource("3_kfqsw")]
+[node name="Model" type="Node3D" parent="Geometry/Vault_1" unique_id=546559741 instance=ExtResource("3_kfqsw")]
 
-[node name="Label" type="Label3D" parent="Geometry/Vault_1" unique_id=174064860]
+[node name="Label" type="Label3D" parent="Geometry/Vault_1" unique_id=2069168024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -401,24 +401,24 @@ text = "0.8 м
 font_size = 40
 outline_size = 10
 
-[node name="Vault_2" type="StaticBody3D" parent="Geometry" unique_id=286584985]
+[node name="Vault_2" type="StaticBody3D" parent="Geometry" unique_id=1513766793]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_2" unique_id=1628229765]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_2" unique_id=335709263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_tnom2")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Vault_2" unique_id=1412540808]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Vault_2" unique_id=1628645272]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
 material_override = ExtResource("4_eavsi")
 mesh = SubResource("BoxMesh_oj5m8")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/Vault_2" unique_id=1616434806]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/Vault_2" unique_id=2101819884]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_viukl")
 
-[node name="Label" type="Label3D" parent="Geometry/Vault_2" unique_id=213590100]
+[node name="Label" type="Label3D" parent="Geometry/Vault_2" unique_id=443277489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -427,49 +427,49 @@ text = "1.0 м
 font_size = 40
 outline_size = 10
 
-[node name="Vault_3" type="StaticBody3D" parent="Geometry" unique_id=833940937]
+[node name="Vault_3" type="StaticBody3D" parent="Geometry" unique_id=631872420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -7)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_3" unique_id=776453451]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_3" unique_id=376104868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BoxShape3D_5ibxs")
 
-[node name="Post0" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=423290003]
+[node name="Post0" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=422108466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.6, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_2st3x")
 
-[node name="Post1" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=423944346]
+[node name="Post1" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1152970354]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36666667, 0.6, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_ydy7y")
 
-[node name="Post2" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1498810942]
+[node name="Post2" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=100355116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36666667, 0.6, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_tdr5i")
 
-[node name="Post3" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1875280789]
+[node name="Post3" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1432976942]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.6, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_q5yt0")
 
-[node name="TopRail" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=93747178]
+[node name="TopRail" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=143595688]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 1.17, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_bavs5")
 
-[node name="MidRail" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1486281250]
+[node name="MidRail" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1586921912]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0.6, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_c5npc")
 
-[node name="Foot" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=1598133740]
+[node name="Foot" type="MeshInstance3D" parent="Geometry/Vault_3" unique_id=326588647]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_ky6ns")
 
-[node name="Label" type="Label3D" parent="Geometry/Vault_3" unique_id=335892967]
+[node name="Label" type="Label3D" parent="Geometry/Vault_3" unique_id=331357884]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -478,24 +478,24 @@ text = "1.2 м
 font_size = 40
 outline_size = 10
 
-[node name="Vault_4" type="StaticBody3D" parent="Geometry" unique_id=131718785]
+[node name="Vault_4" type="StaticBody3D" parent="Geometry" unique_id=1675426348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -7)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_4" unique_id=1468890551]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Vault_4" unique_id=816226487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 shape = SubResource("BoxShape3D_mluu5")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Vault_4" unique_id=1666310164]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Vault_4" unique_id=1806982290]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_tyay7")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/Vault_4" unique_id=1944861090]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/Vault_4" unique_id=651585627]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_l5iwd")
 
-[node name="Label" type="Label3D" parent="Geometry/Vault_4" unique_id=966936797]
+[node name="Label" type="Label3D" parent="Geometry/Vault_4" unique_id=1524344516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -503,44 +503,44 @@ text = "1.5 м (тым биік / too high)"
 font_size = 40
 outline_size = 10
 
-[node name="Mantle_0" type="StaticBody3D" parent="Geometry" unique_id=2111818333]
+[node name="Mantle_0" type="StaticBody3D" parent="Geometry" unique_id=800280806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -14.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_0" unique_id=1720283197]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_0" unique_id=273202259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("BoxShape3D_h88sg")
 
-[node name="Deck" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=2083104202]
+[node name="Deck" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=487732530]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_mqst2")
 
-[node name="Skirt" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=1450556917]
+[node name="Skirt" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=915622989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_ylpa4")
 
-[node name="Leg_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=2106221182]
+[node name="Leg_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=776553978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 0.34, -1.44)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_qempp")
 
-[node name="Leg_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=358618333]
+[node name="Leg_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=1250636176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 0.34, 1.44)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_hc38m")
 
-[node name="Leg_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=1519849958]
+[node name="Leg_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=99228022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 0.34, -1.44)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_e2pvq")
 
-[node name="Leg_1_1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=1186246044]
+[node name="Leg_1_1" type="MeshInstance3D" parent="Geometry/Mantle_0" unique_id=1652967598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 0.34, 1.44)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_g70h3")
 
-[node name="Label" type="Label3D" parent="Geometry/Mantle_0" unique_id=1239575038]
+[node name="Label" type="Label3D" parent="Geometry/Mantle_0" unique_id=1573534672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -549,29 +549,29 @@ text = "0.8 м
 font_size = 40
 outline_size = 10
 
-[node name="Mantle_1" type="StaticBody3D" parent="Geometry" unique_id=177787436]
+[node name="Mantle_1" type="StaticBody3D" parent="Geometry" unique_id=662164600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -14.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_1" unique_id=2046870077]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_1" unique_id=602466910]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BoxShape3D_o3afa")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=1079639435]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=1533217548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_t554p")
 
-[node name="EdgeStripe" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=1328434640]
+[node name="EdgeStripe" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=1787506697]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1500001, 1.505)
 material_override = ExtResource("8_kvhjj")
 mesh = SubResource("BoxMesh_exfyd")
 
-[node name="Bumper" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=694184365]
+[node name="Bumper" type="MeshInstance3D" parent="Geometry/Mantle_1" unique_id=845658377]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.90000004, 1.55)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_h6p5o")
 
-[node name="Label" type="Label3D" parent="Geometry/Mantle_1" unique_id=296242576]
+[node name="Label" type="Label3D" parent="Geometry/Mantle_1" unique_id=1129193305]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6500001, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -580,24 +580,24 @@ text = "1.2 м
 font_size = 40
 outline_size = 10
 
-[node name="Mantle_2" type="StaticBody3D" parent="Geometry" unique_id=586489643]
+[node name="Mantle_2" type="StaticBody3D" parent="Geometry" unique_id=1319333511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_2" unique_id=1296526210]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_2" unique_id=2118866159]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("BoxShape3D_b1tan")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Mantle_2" unique_id=1711338858]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Mantle_2" unique_id=2127269511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
 material_override = ExtResource("4_eavsi")
 mesh = SubResource("BoxMesh_xpacf")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/Mantle_2" unique_id=74438128]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/Mantle_2" unique_id=1863455390]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5600001, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_cg2et")
 
-[node name="Label" type="Label3D" parent="Geometry/Mantle_2" unique_id=951539611]
+[node name="Label" type="Label3D" parent="Geometry/Mantle_2" unique_id=809573705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -605,44 +605,44 @@ text = "1.6 м"
 font_size = 40
 outline_size = 10
 
-[node name="Mantle_3" type="StaticBody3D" parent="Geometry" unique_id=1766578196]
+[node name="Mantle_3" type="StaticBody3D" parent="Geometry" unique_id=1504588435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -14.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_3" unique_id=252341799]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_3" unique_id=260461288]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("BoxShape3D_5dsp8")
 
-[node name="Shell" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=12796732]
+[node name="Shell" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=2025309677]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 material_override = ExtResource("10_jie0k")
 mesh = SubResource("BoxMesh_4dadm")
 
-[node name="Corner_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=27558784]
+[node name="Corner_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=1162144704]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 1, -1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_81c6g")
 
-[node name="Corner_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=1352732870]
+[node name="Corner_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=151881853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 1, 1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_841pr")
 
-[node name="Corner_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=709055067]
+[node name="Corner_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=953905316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 1, -1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_qsaa8")
 
-[node name="Corner_1_1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=1518729285]
+[node name="Corner_1_1" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=274796346]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 1, 1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_0uoiw")
 
-[node name="TopRail" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=1306491093]
+[node name="TopRail" type="MeshInstance3D" parent="Geometry/Mantle_3" unique_id=1410418826]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_cv1t4")
 
-[node name="Label" type="Label3D" parent="Geometry/Mantle_3" unique_id=568384593]
+[node name="Label" type="Label3D" parent="Geometry/Mantle_3" unique_id=716773315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -650,44 +650,44 @@ text = "2.0 м"
 font_size = 40
 outline_size = 10
 
-[node name="Mantle_4" type="StaticBody3D" parent="Geometry" unique_id=831568891]
+[node name="Mantle_4" type="StaticBody3D" parent="Geometry" unique_id=1229227828]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -14.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_4" unique_id=881606648]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Mantle_4" unique_id=2126179939]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 shape = SubResource("BoxShape3D_jmiy6")
 
-[node name="Shell" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=804646020]
+[node name="Shell" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=749626529]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_gc6rm")
 
-[node name="Corner_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=2029111678]
+[node name="Corner_-1_-1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=55702270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 1.3, -1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_dj2v2")
 
-[node name="Corner_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=232715964]
+[node name="Corner_-1_1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=141572664]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.24, 1.3, 1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_iiqe0")
 
-[node name="Corner_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=764934151]
+[node name="Corner_1_-1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=50580267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 1.3, -1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_py0wg")
 
-[node name="Corner_1_1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=530450616]
+[node name="Corner_1_1" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=542079598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.24, 1.3, 1.44)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_si7ki")
 
-[node name="TopRail" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=1596808460]
+[node name="TopRail" type="MeshInstance3D" parent="Geometry/Mantle_4" unique_id=2094147201]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = ExtResource("9_kxeyc")
 mesh = SubResource("BoxMesh_mxkln")
 
-[node name="Label" type="Label3D" parent="Geometry/Mantle_4" unique_id=925705488]
+[node name="Label" type="Label3D" parent="Geometry/Mantle_4" unique_id=1791551323]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -696,74 +696,74 @@ text = "2.6 м
 font_size = 40
 outline_size = 10
 
-[node name="Fence" type="StaticBody3D" parent="Geometry" unique_id=1700709696]
+[node name="Fence" type="StaticBody3D" parent="Geometry" unique_id=1125602212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -23)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Fence" unique_id=1675343173]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Fence" unique_id=890429770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_oqq2o")
 
-[node name="Boards" type="MeshInstance3D" parent="Geometry/Fence" unique_id=367778716]
+[node name="Boards" type="MeshInstance3D" parent="Geometry/Fence" unique_id=343371149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_ghs4c")
 
-[node name="Post0" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1720602201]
+[node name="Post0" type="MeshInstance3D" parent="Geometry/Fence" unique_id=985578618]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_tv4ye")
 
-[node name="Post1" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1225033117]
+[node name="Post1" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1475962937]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_pico3")
 
-[node name="Post2" type="MeshInstance3D" parent="Geometry/Fence" unique_id=229739460]
+[node name="Post2" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1350783514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_sxkvy")
 
-[node name="Post3" type="MeshInstance3D" parent="Geometry/Fence" unique_id=2010479694]
+[node name="Post3" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1841094234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_uom4f")
 
-[node name="Post4" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1433550259]
+[node name="Post4" type="MeshInstance3D" parent="Geometry/Fence" unique_id=296478313]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_jflli")
 
-[node name="Post5" type="MeshInstance3D" parent="Geometry/Fence" unique_id=2081112471]
+[node name="Post5" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1536217871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_3ok4q")
 
-[node name="Post6" type="MeshInstance3D" parent="Geometry/Fence" unique_id=167093465]
+[node name="Post6" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1409207479]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_7af0d")
 
-[node name="Post7" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1525494101]
+[node name="Post7" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1752081202]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_ttwvi")
 
-[node name="Post8" type="MeshInstance3D" parent="Geometry/Fence" unique_id=2030722214]
+[node name="Post8" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1339352706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_ybdxx")
 
-[node name="Post9" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1451602027]
+[node name="Post9" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1181586557]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.47, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_r0a8n")
 
-[node name="TopBoard" type="MeshInstance3D" parent="Geometry/Fence" unique_id=1694916423]
+[node name="TopBoard" type="MeshInstance3D" parent="Geometry/Fence" unique_id=2115312884]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
 material_override = ExtResource("7_xu0ho")
 mesh = SubResource("BoxMesh_0g5qe")
 
-[node name="Label" type="Label3D" parent="Geometry/Fence" unique_id=171250326]
+[node name="Label" type="Label3D" parent="Geometry/Fence" unique_id=1108081584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -771,24 +771,24 @@ text = "Ағаш қоршау 0.9 м"
 font_size = 40
 outline_size = 10
 
-[node name="Wall" type="StaticBody3D" parent="Geometry" unique_id=44638190]
+[node name="Wall" type="StaticBody3D" parent="Geometry" unique_id=619565039]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -12)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Wall" unique_id=227306558]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Wall" unique_id=2106876802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_6yupp")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/Wall" unique_id=671287116]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Wall" unique_id=956816188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, 0)
 material_override = ExtResource("4_eavsi")
 mesh = SubResource("BoxMesh_gnjcx")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/Wall" unique_id=1458562082]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/Wall" unique_id=1586856388]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.96, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_u1ck3")
 
-[node name="Label" type="Label3D" parent="Geometry/Wall" unique_id=576761002]
+[node name="Label" type="Label3D" parent="Geometry/Wall" unique_id=522243124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.45, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -796,73 +796,73 @@ text = "Қабырға 4 м"
 font_size = 40
 outline_size = 10
 
-[node name="Stairs" type="StaticBody3D" parent="Geometry" unique_id=1854452230]
+[node name="Stairs" type="StaticBody3D" parent="Geometry" unique_id=1981653173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -3)
 
-[node name="Step0" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=913782100]
+[node name="Step0" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1380686778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.175)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_c2b64")
 
-[node name="Step1" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1237941249]
+[node name="Step1" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=665954866]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -0.525)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_a8ask")
 
-[node name="Step2" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1047654938]
+[node name="Step2" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=498466553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.875)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_ej2qs")
 
-[node name="Step3" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=345551278]
+[node name="Step3" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=2073764694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -1.225)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_8wuss")
 
-[node name="Step4" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1814641508]
+[node name="Step4" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1953903776]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -1.575)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_jl45c")
 
-[node name="Step5" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=604888115]
+[node name="Step5" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1793299175]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -1.925)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_hals2")
 
-[node name="Step6" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=43086754]
+[node name="Step6" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=197423089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -2.275)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_72gyj")
 
-[node name="Step7" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=455205064]
+[node name="Step7" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1528065685]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -2.625)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_eyr2g")
 
-[node name="Ramp" type="CollisionShape3D" parent="Geometry/Stairs" unique_id=2031007149]
+[node name="Ramp" type="CollisionShape3D" parent="Geometry/Stairs" unique_id=1451704043]
 shape = SubResource("ConvexPolygonShape3D_cidt6")
 
-[node name="Handrail" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1807833575]
+[node name="Handrail" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=585675043]
 transform = Transform3D(1, 0, 0, 0, 0.496139, 0.8682431, 0, -0.8682431, 0.496139, 1.25, 1.7, -1.4)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_k0n7x")
 
-[node name="RailPost0" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=198205139]
+[node name="RailPost0" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1769673451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 0.45, 0)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_uis3v")
 
-[node name="RailPost1" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=542883165]
+[node name="RailPost1" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=911924444]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 1.25, -1.4)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_h0e68")
 
-[node name="RailPost2" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=1668449630]
+[node name="RailPost2" type="MeshInstance3D" parent="Geometry/Stairs" unique_id=385113231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 2.05, -2.8)
 material_override = ExtResource("6_ftxkm")
 mesh = SubResource("CylinderMesh_svo5n")
 
-[node name="Label" type="Label3D" parent="Geometry/Stairs" unique_id=1091718853]
+[node name="Label" type="Label3D" parent="Geometry/Stairs" unique_id=170466122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, -1.4)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -870,41 +870,41 @@ text = "Баспалдақ"
 font_size = 40
 outline_size = 10
 
-[node name="StairsTop" type="StaticBody3D" parent="Geometry" unique_id=699949268]
+[node name="StairsTop" type="StaticBody3D" parent="Geometry" unique_id=1358196590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -7.6)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/StairsTop" unique_id=466464082]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/StairsTop" unique_id=1237366386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("BoxShape3D_imow1")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/StairsTop" unique_id=978484330]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/StairsTop" unique_id=1894450597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_4c3tj")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/StairsTop" unique_id=1130127372]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/StairsTop" unique_id=2051150688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5600001, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_jnnic")
 
-[node name="LedgeTower" type="StaticBody3D" parent="Geometry" unique_id=1864518702]
+[node name="LedgeTower" type="StaticBody3D" parent="Geometry" unique_id=228841211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -11.6)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/LedgeTower" unique_id=18553463]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/LedgeTower" unique_id=113854521]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 shape = SubResource("BoxShape3D_vvlq0")
 
-[node name="Mesh" type="MeshInstance3D" parent="Geometry/LedgeTower" unique_id=1755875664]
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/LedgeTower" unique_id=1931829634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5600001, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_k848o")
 
-[node name="Coping" type="MeshInstance3D" parent="Geometry/LedgeTower" unique_id=93349594]
+[node name="Coping" type="MeshInstance3D" parent="Geometry/LedgeTower" unique_id=1093620217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.16, 0)
 material_override = ExtResource("5_ijdgx")
 mesh = SubResource("BoxMesh_xb0o8")
 
-[node name="Label" type="Label3D" parent="Geometry/LedgeTower" unique_id=264222563]
+[node name="Label" type="Label3D" parent="Geometry/LedgeTower" unique_id=1596262071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.65, 0)
 billboard = 1
 modulate = Color(1, 1, 1, 0.85)
@@ -912,87 +912,87 @@ text = "3.2 м"
 font_size = 40
 outline_size = 10
 
-[node name="Prop0" type="StaticBody3D" parent="Geometry" unique_id=1467879817]
+[node name="Prop0" type="StaticBody3D" parent="Geometry" unique_id=1417034800]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0, -6.4)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop0" unique_id=149518222]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop0" unique_id=1280610195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.435, 0)
 shape = SubResource("BoxShape3D_fhw6c")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop0" unique_id=1579933995 instance=ExtResource("11_ffhs6")]
+[node name="Model" type="Node3D" parent="Geometry/Prop0" unique_id=261879452 instance=ExtResource("11_ffhs6")]
 
-[node name="Prop1" type="StaticBody3D" parent="Geometry" unique_id=84953655]
+[node name="Prop1" type="StaticBody3D" parent="Geometry" unique_id=430788477]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, -10.6, 0, -6.9)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop1" unique_id=1366736448]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop1" unique_id=369322324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.435, 0)
 shape = SubResource("BoxShape3D_a3o10")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop1" unique_id=1889609810 instance=ExtResource("11_ffhs6")]
+[node name="Model" type="Node3D" parent="Geometry/Prop1" unique_id=187904990 instance=ExtResource("11_ffhs6")]
 
-[node name="Prop2" type="StaticBody3D" parent="Geometry" unique_id=1165696444]
+[node name="Prop2" type="StaticBody3D" parent="Geometry" unique_id=1912048198]
 transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, 10.8, 0, -18.2)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop2" unique_id=163237246]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop2" unique_id=464907595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.435, 0)
 shape = SubResource("BoxShape3D_dj26e")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop2" unique_id=730058307 instance=ExtResource("11_ffhs6")]
+[node name="Model" type="Node3D" parent="Geometry/Prop2" unique_id=417317432 instance=ExtResource("11_ffhs6")]
 
-[node name="Prop3" type="StaticBody3D" parent="Geometry" unique_id=1658329359]
+[node name="Prop3" type="StaticBody3D" parent="Geometry" unique_id=1526988758]
 transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, 10.5, 0, -6.2)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop3" unique_id=304768769]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop3" unique_id=2125125339]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
 shape = SubResource("BoxShape3D_3h8qa")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop3" unique_id=1598042152 instance=ExtResource("2_ds7rc")]
+[node name="Model" type="Node3D" parent="Geometry/Prop3" unique_id=2043049650 instance=ExtResource("2_ds7rc")]
 
-[node name="Prop4" type="StaticBody3D" parent="Geometry" unique_id=432630686]
+[node name="Prop4" type="StaticBody3D" parent="Geometry" unique_id=665727923]
 transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, -10.8, 0, -17.8)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop4" unique_id=1422488532]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop4" unique_id=1838712364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
 shape = SubResource("BoxShape3D_qr3la")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop4" unique_id=547704205 instance=ExtResource("2_ds7rc")]
+[node name="Model" type="Node3D" parent="Geometry/Prop4" unique_id=1704274177 instance=ExtResource("2_ds7rc")]
 
-[node name="Prop5" type="StaticBody3D" parent="Geometry" unique_id=376654560]
+[node name="Prop5" type="StaticBody3D" parent="Geometry" unique_id=745207282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -26)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop5" unique_id=58640762]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop5" unique_id=1737114207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
 shape = SubResource("BoxShape3D_37qhr")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop5" unique_id=1496904739 instance=ExtResource("3_kfqsw")]
+[node name="Model" type="Node3D" parent="Geometry/Prop5" unique_id=1839630905 instance=ExtResource("3_kfqsw")]
 
-[node name="Prop6" type="StaticBody3D" parent="Geometry" unique_id=1457775440]
+[node name="Prop6" type="StaticBody3D" parent="Geometry" unique_id=282047155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, -26)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop6" unique_id=1579476142]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop6" unique_id=1840813209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
 shape = SubResource("BoxShape3D_b2up0")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop6" unique_id=1450191 instance=ExtResource("3_kfqsw")]
+[node name="Model" type="Node3D" parent="Geometry/Prop6" unique_id=357002513 instance=ExtResource("3_kfqsw")]
 
-[node name="Prop7" type="StaticBody3D" parent="Geometry" unique_id=135955905]
+[node name="Prop7" type="StaticBody3D" parent="Geometry" unique_id=572406966]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, 1.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop7" unique_id=1910851962]
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Prop7" unique_id=1823710419]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.435, 0)
 shape = SubResource("BoxShape3D_nfey7")
 
-[node name="Model" type="Node3D" parent="Geometry/Prop7" unique_id=1244435429 instance=ExtResource("11_ffhs6")]
+[node name="Model" type="Node3D" parent="Geometry/Prop7" unique_id=1432435675 instance=ExtResource("11_ffhs6")]
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=856724325 instance=ExtResource("12_iyn56")]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1862853732 instance=ExtResource("12_iyn56")]
 collision_layer = 2
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
 script = ExtResource("13_gpqbo")
 
-[node name="TouchControls" type="CanvasLayer" parent="." unique_id=1246147336]
+[node name="TouchControls" type="CanvasLayer" parent="." unique_id=786643378]
 script = ExtResource("14_658bn")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1992707508]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=417421060]
 script = ExtResource("15_jttm5")
 player_path = NodePath("../Player")

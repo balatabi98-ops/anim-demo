@@ -27,7 +27,8 @@ func _process(_delta: float) -> void:
 	if _player == null:
 		return
 	var names := {
-		"move": "Қозғалыс", "jump": "Секіру", "fall": "Құлау", "land": "Қону",
+		"move": "Қозғалыс", "jump": "Секіру", "jumpstand": "Тұрып секіру", "fall": "Құлау",
+		"land": "Ауыр қону", "landsoft": "Жеңіл қону",
 		"vault": "Секіріп өту (vault)", "mantle": "Үстіне шығу (mantle)",
 	}
 	var text := "Күй: %s\nЖылдамдық: %.1f м/с" % [names.get(String(_player.state), String(_player.state)), _player.get_speed()]
