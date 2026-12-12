@@ -6,8 +6,11 @@ extends CharacterBody3D
 signal state_changed(state: StringName)
 
 @export_group("Movement")
-@export var walk_speed := 1.6
-@export var run_speed := 4.5
+## Жылдамдықтар анимациялардың табиғи жылдамдығына жақын таңдалған (аяқ сырғымайды).
+## Speeds sit close to the clips' natural speeds (walk 0.96, run 5.8, sprint 7.3 m/s).
+@export var walk_speed := 1.1
+@export var run_speed := 5.5
+@export var sprint_speed := 7.0
 @export var acceleration := 10.0
 @export var deceleration := 12.0
 @export var air_control := 2.5
@@ -19,8 +22,8 @@ signal state_changed(state: StringName)
 @export var coyote_time := 0.12
 @export var jump_buffer := 0.15
 ## Осыдан ұзақ құласа, қону анимациясы ойнайды. (Fall time that triggers a landing.)
-@export var hard_land_time := 0.35
-@export var land_duration := 0.3
+@export var hard_land_time := 0.4
+@export var land_duration := 0.35
 @export_group("Camera")
 @export var look_sensitivity := 0.25
 @export var touch_look_sensitivity := 0.35
@@ -34,6 +37,10 @@ signal state_changed(state: StringName)
 @onready var cam_pivot: Node3D = $CameraPivot
 @onready var spring: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var traversal: TraversalVault = $TraversalVault
+@onready var anim_player: AnimationPlayer = $AnimationPlayer
+
+## Анимацияның табиғи ең жоғары жылдамдығы (sprint). Бұдан тез болса, цикл тездейді.
+const SPRINT_NATURAL := 7.3
 
 var state: StringName = &"ground"
 var _yaw := PI # модель +Z-ке қарайды, ал бастапқы бағыт -Z (start facing -Z)
@@ -151,6 +158,8 @@ func _speed_for(amount: float) -> float:
 		return 0.0
 	if Input.is_action_pressed("walk"):
 		return walk_speed * amount
+	if Input.is_action_pressed("sprint") and amount > 0.9:
+		return sprint_speed
 	# Джойстик аз қисылса - жүру, толық қисылса - жүгіру.
 	# Small tilt walks, full tilt runs.
 	if amount < 0.55:
@@ -182,7 +191,8 @@ func _apply_visual_rotation() -> void:
 
 func _update_animation() -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
-	anim_tree.set("parameters/Move/blend_position", speed)
+	anim_tree.set("parameters/Move/locomotion/blend_position", speed)
+	anim_tree.set("parameters/Move/pace/scale", maxf(1.0, speed / SPRINT_NATURAL))
 	var new_state: StringName
 	if is_on_floor():
 		new_state = &"Land" if _land_timer > 0.0 else &"Move"
@@ -218,7 +228,8 @@ func _update_camera(delta: float) -> void:
 
 func _on_traversal_started(kind: StringName, duration: float, _info: Dictionary) -> void:
 	var anim_name := "Vault" if kind == TraversalVault.VAULT else "Mantle"
-	var anim_len := 0.9 if kind == TraversalVault.VAULT else 1.1
+	# Анимацияны өту уақытына созамыз/қысамыз. Stretch the clip to the traversal time.
+	var anim_len := anim_player.get_animation(anim_name.to_lower()).length
 	anim_tree.set("parameters/%s/speed/scale" % anim_name, anim_len / duration)
 	_land_timer = 0.0
 	_jumped = false

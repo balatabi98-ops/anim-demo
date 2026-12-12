@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/textures/red_brick_03/red_brick_03_diff_1k.jpg" id="1_40osx"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/red_brick_03/red_brick_03_nor_gl_1k.jpg" id="2_7u7qa"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/red_brick_03/red_brick_03_arm_1k.jpg" id="3_n0g0e"]
+
+[resource]
+resource_name = "brick"
+albedo_texture = ExtResource("1_40osx")
+orm_texture = ExtResource("3_n0g0e")
+normal_enabled = true
+normal_texture = ExtResource("2_7u7qa")
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true

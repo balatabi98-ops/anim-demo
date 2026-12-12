@@ -1,9 +1,8 @@
 extends SceneTree
 ## scenes/player.tscn және scenes/lab.tscn сахналарын жасайды.
-## Generates the player and lab scenes. Run after build_mannequin.gd:
+## Generates the player and lab scenes. Run after build_character.gd:
 ##   godot --headless --path . -s res://tools/build_scenes.gd
 
-const GRID_SHADER := preload("res://shaders/proto_grid.gdshader")
 
 
 func _initialize() -> void:
@@ -42,23 +41,24 @@ func _build_player() -> void:
 	visual.name = "Visual"
 	root.add_child(visual)
 	_own(visual, root)
-	var mannequin: Node3D = load("res://characters/mannequin/mannequin.tscn").instantiate()
-	mannequin.name = "Mannequin"
-	visual.add_child(mannequin)
-	_own(mannequin, root)
+	# Quaternius UAL 2 манекені (CC0). Quaternius UAL 2 mannequin (CC0).
+	var character: Node3D = load("res://characters/ual/UAL2_Standard.glb").instantiate()
+	character.name = "Character"
+	visual.add_child(character)
+	_own(character, root)
 
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimationPlayer"
 	root.add_child(ap)
 	_own(ap, root)
-	ap.root_node = NodePath("../Visual/Mannequin")
-	ap.add_animation_library(&"", load("res://characters/mannequin/mannequin_anims.tres"))
+	ap.root_node = NodePath("../Visual/Character")
+	ap.add_animation_library(&"", load("res://characters/ual/ual_anims.res"))
 
 	var tree := AnimationTree.new()
 	tree.name = "AnimationTree"
 	root.add_child(tree)
 	_own(tree, root)
-	tree.root_node = NodePath("../Visual/Mannequin")
+	tree.root_node = NodePath("../Visual/Character")
 	tree.anim_player = NodePath("../AnimationPlayer")
 	tree.tree_root = _state_machine()
 	tree.active = true
@@ -69,6 +69,14 @@ func _build_player() -> void:
 	root.add_child(tv)
 	_own(tv, root)
 	tv.set("debug_draw", true)
+	# Жолды анимацияға сәйкестендіру (ninja tuck vault, ClimbUp_1m mantle).
+	# Path timing matched to the vault / mantle clips (see tools/build_character.gd).
+	tv.set("vault_duration", 0.9)
+	tv.set("vault_apex_time", 0.33)
+	tv.set("vault_land_time", 0.58)
+	tv.set("vault_clearance", -0.5)
+	tv.set("mantle_reach_time", 0.25)
+	tv.set("mantle_over_time", 0.72)
 
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
@@ -111,16 +119,34 @@ func _timed(anim: StringName) -> AnimationNodeBlendTree:
 	return bt
 
 
+## Анимациялардың табиғи жылдамдығы (аяқ жерде сырғымайтын жылдамдық, м/с).
+## tools/build_character.gd арқылы өлшенген. Natural root speeds of the loops.
+const WALK_NATURAL := 0.96
+const RUN_NATURAL := 5.8
+const SPRINT_NATURAL := 7.3
+
+
+func _locomotion() -> AnimationNodeBlendTree:
+	var space := AnimationNodeBlendSpace1D.new()
+	space.min_space = 0.0
+	space.max_space = 8.0
+	space.add_blend_point(_anim_node(&"idle"), 0.0, -1, &"idle")
+	space.add_blend_point(_anim_node(&"walk"), WALK_NATURAL, -1, &"walk")
+	space.add_blend_point(_anim_node(&"run"), RUN_NATURAL, -1, &"run")
+	space.add_blend_point(_anim_node(&"sprint"), SPRINT_NATURAL, -1, &"sprint")
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"locomotion", space, Vector2(0, 0))
+	# Табиғи жылдамдықтан тез жүгірсе, анимацияны да тездетеміз (аяқ сырғымасын).
+	# Speeds the cycle up past its natural speed so feet do not slide.
+	bt.add_node(&"pace", AnimationNodeTimeScale.new(), Vector2(250, 0))
+	bt.connect_node(&"pace", 0, &"locomotion")
+	bt.connect_node(&"output", 0, &"pace")
+	return bt
+
+
 func _state_machine() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
-	var move := AnimationNodeBlendSpace1D.new()
-	move.min_space = 0.0
-	move.max_space = 6.0
-	move.add_blend_point(_anim_node(&"idle"), 0.0, -1, &"idle")
-	move.add_blend_point(_anim_node(&"walk"), 1.6, -1, &"walk")
-	move.add_blend_point(_anim_node(&"run"), 4.5, -1, &"run")
-	move.add_blend_point(_anim_node(&"run"), 6.0, -1, &"sprint")
-	sm.add_node(&"Move", move, Vector2(300, 100))
+	sm.add_node(&"Move", _locomotion(), Vector2(300, 100))
 	sm.add_node(&"Jump", _anim_node(&"jump"), Vector2(550, 0))
 	sm.add_node(&"Fall", _anim_node(&"fall"), Vector2(550, 120))
 	sm.add_node(&"Land", _anim_node(&"land"), Vector2(550, 240))
@@ -132,8 +158,9 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_transition(&"Start", &"Move", start)
 
 	var states := [&"Move", &"Jump", &"Fall", &"Land", &"Vault", &"Mantle"]
+	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	var xfade := {
-		&"Jump": 0.1, &"Fall": 0.25, &"Land": 0.08, &"Move": 0.2, &"Vault": 0.12, &"Mantle": 0.12,
+		&"Jump": 0.12, &"Fall": 0.3, &"Land": 0.08, &"Move": 0.25, &"Vault": 0.15, &"Mantle": 0.15,
 	}
 	for a in states:
 		for b in states:
@@ -141,21 +168,96 @@ func _state_machine() -> AnimationNodeStateMachine:
 				continue
 			var tr := AnimationNodeStateMachineTransition.new()
 			tr.xfade_time = xfade[b]
+			# Жұмсақ ауысу қисығы. Smooth ease-in-out blend instead of linear.
+			tr.xfade_curve = _ease_curve()
 			if a == &"Land" and b == &"Move":
-				tr.xfade_time = 0.3
+				tr.xfade_time = 0.35
+			if a == &"Jump" and b == &"Fall":
+				tr.xfade_time = 0.4 # jump соңғы позасы = fall басы (same pose)
 			if (a == &"Vault" or a == &"Mantle") and b == &"Move":
-				tr.xfade_time = 0.25
+				tr.xfade_time = 0.3
+			if a == &"Fall" and b == &"Move":
+				tr.xfade_time = 0.2
 			sm.add_transition(a, b, tr)
 	return sm
 
 
+var _curve: Curve
+
+
+func _ease_curve() -> Curve:
+	if _curve == null:
+		_curve = Curve.new()
+		_curve.add_point(Vector2(0, 0), 0.0, 0.0)
+		_curve.add_point(Vector2(1, 1), 0.0, 0.0)
+	return _curve
+
+
 # ------------------------------------------------------------------ lab
+# Шынайы көрінетін зертхана: Poly Haven (CC0) текстуралары мен модельдері.
+# Кедергілердің орны мен өлшемі тесттер мен TraversalVault үшін бұрынғыдай.
+# Realistic-looking lab built from Poly Haven CC0 textures/models. Obstacle
+# footprints are unchanged so traversal and tests behave exactly as before.
+
+const TEX := "res://assets/environment/textures/"
+const MAT_DIR := "res://assets/environment/materials/"
+const MODELS := "res://assets/environment/models/"
+
+## Материал аты -> [текстура, текстураның нақты өлшемі (м), реңк]
+## Material -> [Poly Haven texture, real-world tile size in metres, tint]
+const SURFACES := {
+	"floor": ["concrete_floor_02", 2.0, Color(0.68, 0.68, 0.68)],
+	"concrete": ["concrete_wall_003", 3.0, Color(0.8, 0.8, 0.8)],
+	"brick": ["red_brick_03", 1.0, Color(1, 1, 1)],
+	"planks": ["weathered_brown_planks", 1.8, Color(1, 1, 1)],
+	"corrugated": ["corrugated_iron_02", 2.7, Color(0.9, 0.9, 0.9)],
+	"rusty_green": ["green_metal_rust", 1.0, Color(1, 1, 1)],
+}
 
 var _lab: Node3D
 var _geo: Node3D
+var _mats := {}
+
+
+func _build_materials() -> void:
+	DirAccess.make_dir_recursive_absolute(MAT_DIR)
+	for mat_name: String in SURFACES:
+		var tex: String = SURFACES[mat_name][0]
+		var size: float = SURFACES[mat_name][1]
+		var m := ORMMaterial3D.new()
+		m.resource_name = mat_name
+		var base := "%s%s/%s_" % [TEX, tex, tex]
+		m.albedo_texture = load(base + "diff_1k.jpg")
+		m.albedo_color = SURFACES[mat_name][2]
+		m.normal_enabled = true
+		m.normal_texture = load(base + "nor_gl_1k.jpg")
+		m.orm_texture = load(base + "arm_1k.jpg")
+		# Әлем координатасымен triplanar: кез келген өлшемдегі қорапта текстура
+		# нақты көлемде қайталанады. World triplanar keeps real-world texel size.
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_triplanar_sharpness = 4.0
+		m.uv1_scale = Vector3.ONE / size
+		var path := MAT_DIR + mat_name + ".tres"
+		ResourceSaver.save(m, path)
+		_mats[mat_name] = load(path)
+	var paint := StandardMaterial3D.new()
+	paint.resource_name = "painted_steel"
+	paint.albedo_color = Color(0.16, 0.3, 0.22)
+	paint.metallic = 0.6
+	paint.roughness = 0.45
+	ResourceSaver.save(paint, MAT_DIR + "painted_steel.tres")
+	_mats["steel"] = load(MAT_DIR + "painted_steel.tres")
+	var stripe := StandardMaterial3D.new()
+	stripe.resource_name = "safety_yellow"
+	stripe.albedo_color = Color(0.85, 0.66, 0.1)
+	stripe.roughness = 0.7
+	ResourceSaver.save(stripe, MAT_DIR + "safety_yellow.tres")
+	_mats["yellow"] = load(MAT_DIR + "safety_yellow.tres")
 
 
 func _build_lab() -> void:
+	_build_materials()
 	_lab = Node3D.new()
 	_lab.name = "Lab"
 
@@ -164,27 +266,32 @@ func _build_lab() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.38, 0.55, 0.78)
-	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.85)
-	sky_mat.ground_horizon_color = Color(0.6, 0.62, 0.65)
-	sky_mat.ground_bottom_color = Color(0.3, 0.3, 0.32)
+	sky_mat.sky_top_color = Color(0.36, 0.52, 0.76)
+	sky_mat.sky_horizon_color = Color(0.74, 0.78, 0.84)
+	sky_mat.ground_horizon_color = Color(0.62, 0.62, 0.62)
+	sky_mat.ground_bottom_color = Color(0.32, 0.31, 0.3)
+	sky_mat.sun_angle_max = 20.0
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
+	env.ambient_light_energy = 0.75
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.72, 0.78, 0.85)
-	env.fog_density = 0.004
+	env.fog_light_color = Color(0.74, 0.78, 0.84)
+	env.fog_density = 0.0035
 	env_node.environment = env
 	_add(_lab, env_node)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-52, -35, 0)
-	sun.light_energy = 1.1
+	sun.rotation_degrees = Vector3(-48, -35, 0)
+	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.96, 0.9)
 	sun.shadow_enabled = true
+	sun.shadow_blur = 1.5
 	sun.directional_shadow_max_distance = 45.0
 	_add(_lab, sun)
 
@@ -192,38 +299,31 @@ func _build_lab() -> void:
 	_geo.name = "Geometry"
 	_add(_lab, _geo)
 
-	var floor_col := Color(0.42, 0.43, 0.45)
-	var vault_col := Color(0.86, 0.55, 0.24)
-	var mantle_col := Color(0.55, 0.66, 0.78)
-	var wall_col := Color(0.7, 0.7, 0.72)
+	_solid("Floor", Vector3(0, -0.5, -10), Vector3(80, 1, 80), "floor", "")
 
-	_block("Floor", Vector3(0, -0.5, -10), Vector3(80, 1, 80), floor_col, "", true)
+	# 1-қатар: жұқа аласа кедергілер (vault). Row 1: thin low obstacles to vault.
+	_crates("Vault_0", Vector3(-8, 0, -7))
+	_model_obstacle("Vault_1", "concrete_road_barrier", Vector3(-4, 0, -7), Vector3(1.54, 0.82, 0.5), "0.8 м\nбетон тосқауыл")
+	_capped_wall("Vault_2", Vector3(0, 0, -7), Vector3(2.2, 1.0, 0.4), "brick", "1.0 м\nкірпіш қабырға")
+	_railing("Vault_3", Vector3(4, 0, -7), 2.2, 1.2, 0.4, "1.2 м\nметалл қоршау")
+	_capped_wall("Vault_4", Vector3(8, 0, -7), Vector3(2.2, 1.5, 0.4), "concrete", "1.5 м (тым биік / too high)")
 
-	# 1-қатар: жұқа аласа кедергілер (vault). Row 1: thin low obstacles.
-	var vault_heights := [0.5, 0.8, 1.0, 1.2, 1.5]
-	for i in vault_heights.size():
-		var h: float = vault_heights[i]
-		var note := "%.1f м" % h
-		if h > 1.35:
-			note += "\n(тым биік / too high)"
-		_block("Vault_%d" % i, Vector3(-8 + i * 4, h * 0.5, -7), Vector3(2.2, h, 0.4), vault_col, note)
+	# 2-қатар: үстіне шығатын блоктар (mantle). Row 2: deep blocks to climb onto.
+	_platform("Mantle_0", Vector3(-8, 0, -14.5), Vector3(2.6, 0.8, 3.0), "0.8 м\nағаш платформа")
+	_loading_dock("Mantle_1", Vector3(-4, 0, -14.5), Vector3(2.6, 1.2, 3.0), "1.2 м\nбетон платформа")
+	_capped_wall("Mantle_2", Vector3(0, 0, -14.5), Vector3(2.6, 1.6, 3.0), "brick", "1.6 м")
+	_container("Mantle_3", Vector3(4, 0, -14.5), Vector3(2.6, 2.0, 3.0), "corrugated", "2.0 м")
+	_container("Mantle_4", Vector3(8, 0, -14.5), Vector3(2.6, 2.6, 3.0), "rusty_green", "2.6 м\n(келесі жүйе: жиекке асылу)")
 
-	# 2-қатар: қалың блоктар (mantle). Row 2: deep blocks to climb onto.
-	var mantle_heights := [0.8, 1.2, 1.6, 2.0, 2.6]
-	for i in mantle_heights.size():
-		var h: float = mantle_heights[i]
-		var note := "%.1f м" % h
-		if h > 2.25:
-			note += "\n(келесі жүйе: жиекке асылу)"
-		_block("Mantle_%d" % i, Vector3(-8 + i * 4, h * 0.5, -14.5), Vector3(2.6, h, 3.0), mantle_col, note)
-
-	# Ұзын қоршау: жүгіріп келіп секіріп өту. Long fence for running vaults.
-	_block("Fence", Vector3(0, 0.45, -23), Vector3(18, 0.9, 0.25), vault_col, "Қоршау 0.9 м")
-	# Биік қабырға. Tall wall.
-	_block("Wall", Vector3(13, 2.0, -12), Vector3(0.5, 4.0, 14), wall_col, "Қабырға 4 м")
+	# Ұзын ағаш қоршау: жүгіріп келіп секіріп өту. Long wooden fence for running vaults.
+	_wood_fence("Fence", Vector3(0, 0, -23), 18.0, 0.9, 0.25)
+	# Биік кірпіш қабырға. Tall brick wall.
+	_capped_wall("Wall", Vector3(13, 0, -12), Vector3(0.5, 4.0, 14), "brick", "Қабырға 4 м")
 	_stairs(Vector3(-14, 0, -3), 8, 0.2, 0.35, 2.4)
-	_block("StairsTop", Vector3(-14, 0.8, -7.6), Vector3(2.4, 1.6, 3.0), mantle_col, "")
-	_block("LedgeTower", Vector3(-14, 1.6, -11.6), Vector3(2.4, 3.2, 2.0), wall_col, "3.2 м")
+	_capped_wall("StairsTop", Vector3(-14, 0, -7.6), Vector3(2.4, 1.6, 3.0), "concrete", "")
+	_capped_wall("LedgeTower", Vector3(-14, 0, -11.6), Vector3(2.4, 3.2, 2.0), "concrete", "3.2 м")
+
+	_props()
 
 	var player: Node3D = load("res://scenes/player.tscn").instantiate()
 	player.name = "Player"
@@ -248,34 +348,170 @@ func _add(parent: Node, child: Node) -> void:
 	child.owner = _lab
 
 
-func _material(color: Color) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = GRID_SHADER
-	m.set_shader_parameter("base_color", color)
-	m.set_shader_parameter("line_color", color.darkened(0.35))
-	return m
-
-
-func _block(block_name: String, center: Vector3, size: Vector3, color: Color, label: String, is_floor := false) -> void:
-	var body := StaticBody3D.new()
-	body.name = block_name
-	body.position = center
-	_add(_geo, body)
+## Көрінетін қорап (коллизиясыз). Visual-only box.
+func _box_mesh(parent: Node3D, node_name: String, center: Vector3, size: Vector3, mat: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.name = "Mesh"
+	mi.name = node_name
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = _material(color)
-	_add(body, mi)
+	mi.position = center
+	mi.material_override = _mats[mat]
+	_add(parent, mi)
+	return mi
+
+
+## Коллизия денесі: аяқ табаны base (жердегі ортасы), өлшемі size.
+## Static body whose box collider sits on the ground at base.
+func _body(body_name: String, base: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.position = base
+	_add(_geo, body)
 	var cs := CollisionShape3D.new()
 	cs.name = "Collision"
 	var shape := BoxShape3D.new()
 	shape.size = size
 	cs.shape = shape
+	cs.position = Vector3(0, size.y * 0.5, 0)
 	_add(body, cs)
-	if label != "" and not is_floor:
-		_label(body, label, Vector3(0, size.y * 0.5 + 0.45, 0))
+	return body
+
+
+func _solid(body_name: String, center: Vector3, size: Vector3, mat: String, label: String) -> void:
+	var body := _body(body_name, center - Vector3(0, size.y * 0.5, 0), size)
+	_box_mesh(body, "Mesh", Vector3(0, size.y * 0.5, 0), size, mat)
+	if label != "":
+		_label(body, label, Vector3(0, size.y + 0.45, 0))
+
+
+## Қабырға + үстінде сәл шығыңқы бетон тақта (жиегі шынайы көрінеді).
+## Wall/block with a slightly overhanging concrete coping on top.
+func _capped_wall(body_name: String, base: Vector3, size: Vector3, mat: String, label: String) -> void:
+	var body := _body(body_name, base, size)
+	var cap_h := 0.08
+	_box_mesh(body, "Mesh", Vector3(0, (size.y - cap_h) * 0.5, 0), Vector3(size.x, size.y - cap_h, size.z), mat)
+	_box_mesh(body, "Coping", Vector3(0, size.y - cap_h * 0.5, 0), Vector3(size.x + 0.06, cap_h, size.z + 0.06), "concrete")
+	if label != "":
+		_label(body, label, Vector3(0, size.y + 0.45, 0))
+
+
+## Екі ағаш жәшік қатар (Poly Haven wooden_crate_02). Two crates side by side.
+func _crates(body_name: String, base: Vector3) -> void:
+	var size := Vector3(2.32, 0.45, 0.52)
+	var body := _body(body_name, base, size)
+	for i in 2:
+		var crate := _instance(body, "wooden_crate_02", "Crate%d" % i)
+		crate.position = Vector3(-0.58 + i * 1.16, 0, 0)
+		crate.rotation_degrees.y = 90.0 + (4.0 if i == 1 else -3.0)
+	_label(body, "0.45 м\nағаш жәшіктер", Vector3(0, size.y + 0.45, 0))
+
+
+func _model_obstacle(body_name: String, model: String, base: Vector3, collider: Vector3, label: String) -> void:
+	var body := _body(body_name, base, collider)
+	_instance(body, model, "Model")
+	_label(body, label, Vector3(0, collider.y + 0.45, 0))
+
+
+func _instance(parent: Node3D, model: String, node_name: String) -> Node3D:
+	var scene: PackedScene = load("%s%s/%s_1k.gltf" % [MODELS, model, model])
+	var inst: Node3D = scene.instantiate()
+	inst.name = node_name
+	_add(parent, inst)
+	return inst
+
+
+## Металл қоршау: тіректер, үстіңгі және ортаңғы құбыр. Коллизиясы тұтас қорап.
+## Steel railing: posts + top and middle rails; solid box collider.
+func _railing(body_name: String, base: Vector3, length: float, height: float, depth: float, label: String) -> void:
+	var body := _body(body_name, base, Vector3(length, height, depth))
+	var posts := int(ceil(length / 1.0)) + 1
+	for i in posts:
+		var x := -length * 0.5 + length * i / float(posts - 1)
+		_cylinder(body, "Post%d" % i, Vector3(x, height * 0.5, 0), 0.03, height, false)
+	_cylinder(body, "TopRail", Vector3(0, height - 0.03, 0), 0.035, length + 0.04, true)
+	_cylinder(body, "MidRail", Vector3(0, height * 0.5, 0), 0.025, length, true)
+	_box_mesh(body, "Foot", Vector3(0, 0.05, 0), Vector3(length + 0.1, 0.1, depth), "concrete")
+	_label(body, label, Vector3(0, height + 0.45, 0))
+
+
+func _cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, length: float, horizontal: bool) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = length
+	cm.radial_segments = 12
+	mi.mesh = cm
+	mi.position = pos
+	if horizontal:
+		mi.rotation_degrees.z = 90.0
+	mi.material_override = _mats["steel"]
+	_add(parent, mi)
+
+
+## Ағаш платформа: тақтай беті, бүйірінде тіректер. Wooden deck platform.
+func _platform(body_name: String, base: Vector3, size: Vector3, label: String) -> void:
+	var body := _body(body_name, base, size)
+	_box_mesh(body, "Deck", Vector3(0, size.y - 0.06, 0), Vector3(size.x, 0.12, size.z), "planks")
+	_box_mesh(body, "Skirt", Vector3(0, (size.y - 0.12) * 0.5, 0), Vector3(size.x - 0.1, size.y - 0.12, size.z - 0.1), "planks")
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_box_mesh(body, "Leg_%d_%d" % [sx, sz], Vector3(sx * (size.x * 0.5 - 0.06), (size.y - 0.12) * 0.5, sz * (size.z * 0.5 - 0.06)), Vector3(0.14, size.y - 0.12, 0.14), "planks")
+	_label(body, label, Vector3(0, size.y + 0.45, 0))
+
+
+## Бетон тиеу алаңы: жиегінде сары қауіпсіздік жолағы. Concrete dock with a yellow edge.
+func _loading_dock(body_name: String, base: Vector3, size: Vector3, label: String) -> void:
+	var body := _body(body_name, base, size)
+	_box_mesh(body, "Mesh", Vector3(0, size.y * 0.5, 0), size, "concrete")
+	_box_mesh(body, "EdgeStripe", Vector3(0, size.y - 0.05, size.z * 0.5 + 0.005), Vector3(size.x, 0.1, 0.01), "yellow")
+	_box_mesh(body, "Bumper", Vector3(0, size.y - 0.3, size.z * 0.5 + 0.05), Vector3(size.x * 0.7, 0.25, 0.1), "rusty_green")
+	_label(body, label, Vector3(0, size.y + 0.45, 0))
+
+
+## Контейнер/қойма: гофр темір қабырға, жақтауы болат. Container-like block.
+func _container(body_name: String, base: Vector3, size: Vector3, mat: String, label: String) -> void:
+	var body := _body(body_name, base, size)
+	_box_mesh(body, "Shell", Vector3(0, size.y * 0.5, 0), size - Vector3(0.04, 0.0, 0.04), mat)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_box_mesh(body, "Corner_%d_%d" % [sx, sz], Vector3(sx * (size.x * 0.5 - 0.06), size.y * 0.5, sz * (size.z * 0.5 - 0.06)), Vector3(0.14, size.y, 0.14), "rusty_green")
+	_box_mesh(body, "TopRail", Vector3(0, size.y - 0.05, 0), Vector3(size.x, 0.1, size.z), "rusty_green")
+	_label(body, label, Vector3(0, size.y + 0.45, 0))
+
+
+## Ағаш қоршау: тақтайлар және 2 м сайын тірек. Wooden board fence with posts.
+func _wood_fence(body_name: String, base: Vector3, length: float, height: float, depth: float) -> void:
+	var body := _body(body_name, base, Vector3(length, height, depth))
+	_box_mesh(body, "Boards", Vector3(0, height * 0.5, 0), Vector3(length, height - 0.04, 0.06), "planks")
+	var posts := int(length / 2.0) + 1
+	for i in posts:
+		var x := -length * 0.5 + length * i / float(posts - 1)
+		_box_mesh(body, "Post%d" % i, Vector3(x, height * 0.5 + 0.02, 0), Vector3(0.1, height + 0.04, depth), "planks")
+	_box_mesh(body, "TopBoard", Vector3(0, height - 0.02, 0), Vector3(length, 0.04, depth), "planks")
+	_label(body, "Ағаш қоршау 0.9 м", Vector3(0, height + 0.45, 0))
+
+
+## Безендіру: бөшкелер мен жәшіктер (жолға кедергі жасамайды). Decorative props.
+func _props() -> void:
+	var spots := [
+		["Barrel_01", Vector3(-11.2, 0, -6.4), 0.0], ["Barrel_01", Vector3(-10.6, 0, -6.9), 40.0],
+		["Barrel_01", Vector3(10.8, 0, -18.2), 10.0], ["wooden_crate_02", Vector3(10.5, 0, -6.2), 25.0],
+		["wooden_crate_02", Vector3(-10.8, 0, -17.8), 80.0], ["concrete_road_barrier", Vector3(5.5, 0, -26.0), 0.0],
+		["concrete_road_barrier", Vector3(-5.5, 0, -26.0), 0.0], ["Barrel_01", Vector3(11.4, 0, 1.5), 0.0],
+	]
+	var sizes := {
+		"Barrel_01": Vector3(0.56, 0.87, 0.56),
+		"wooden_crate_02": Vector3(0.52, 0.45, 1.16),
+		"concrete_road_barrier": Vector3(1.54, 0.82, 0.5),
+	}
+	for i in spots.size():
+		var model: String = spots[i][0]
+		var body := _body("Prop%d" % i, spots[i][1], sizes[model])
+		body.rotation_degrees.y = spots[i][2]
+		_instance(body, model, "Model")
 
 
 func _label(parent: Node3D, text: String, pos: Vector3) -> void:
@@ -284,30 +520,23 @@ func _label(parent: Node3D, text: String, pos: Vector3) -> void:
 	l.text = text
 	l.position = pos
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = 48
+	l.font_size = 40
 	l.pixel_size = 0.005
 	l.outline_size = 10
+	l.modulate = Color(1, 1, 1, 0.85)
 	_add(parent, l)
 
 
-## Көрінетін баспалдақтар + көрінбейтін еңіс (кейіпкер оңай көтеріледі).
-## Visual steps + invisible ramp collision so the character walks up smoothly.
+## Бетон баспалдақ + көрінбейтін еңіс (кейіпкер оңай көтеріледі) + металл тұтқа.
+## Concrete steps, invisible ramp collision so walking up is smooth, steel handrail.
 func _stairs(base: Vector3, count: int, rise: float, run: float, width: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Stairs"
 	body.position = base
 	_add(_geo, body)
-	var mat := _material(Color(0.78, 0.74, 0.62))
 	for i in count:
-		var step := MeshInstance3D.new()
-		step.name = "Step%d" % i
-		var bm := BoxMesh.new()
 		var h := rise * (i + 1)
-		bm.size = Vector3(width, h, run)
-		step.mesh = bm
-		step.material_override = mat
-		step.position = Vector3(0, h * 0.5, -run * (i + 0.5))
-		_add(body, step)
+		_box_mesh(body, "Step%d" % i, Vector3(0, h * 0.5, -run * (i + 0.5)), Vector3(width, h, run), "concrete")
 	var total_h := rise * count
 	var total_len := run * count
 	var cs := CollisionShape3D.new()
@@ -321,6 +550,22 @@ func _stairs(base: Vector3, count: int, rise: float, run: float, width: float) -
 	])
 	cs.shape = hull
 	_add(body, cs)
+	# Тұтқа (тек көрініс). Handrail, visual only.
+	var rail_len := sqrt(total_len * total_len + total_h * total_h)
+	var rail := MeshInstance3D.new()
+	rail.name = "Handrail"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.025
+	cm.bottom_radius = 0.025
+	cm.height = rail_len
+	rail.mesh = cm
+	rail.material_override = _mats["steel"]
+	rail.position = Vector3(w + 0.05, total_h * 0.5 + 0.9, -total_len * 0.5)
+	rail.rotation.x = -(PI * 0.5 - atan2(total_h, total_len))
+	_add(body, rail)
+	for i in 3:
+		var t := i / 2.0
+		_cylinder(body, "RailPost%d" % i, Vector3(w + 0.05, total_h * t + 0.45, -total_len * t), 0.02, 0.9, false)
 	_label(body, "Баспалдақ", Vector3(0, total_h + 0.8, -total_len * 0.5))
 
 

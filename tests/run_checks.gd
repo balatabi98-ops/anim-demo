@@ -50,6 +50,12 @@ func _run() -> void:
 	var tree: AnimationTree = player.get_node("AnimationTree")
 	var playback: AnimationNodeStateMachinePlayback = tree.get("parameters/playback")
 	await _frames(30)
+	print("== Character and animations")
+	var ap: AnimationPlayer = player.get_node("AnimationPlayer")
+	for anim_name in ["idle", "walk", "run", "sprint", "jump", "fall", "land", "vault", "mantle", "get_up", "hit_knockback"]:
+		_check(ap.has_animation(anim_name), "animation '%s' exists" % anim_name)
+	var mesh: MeshInstance3D = player.get_node("Visual/Character/Armature/Skeleton3D/Mannequin")
+	_check(mesh.mesh != null and mesh.mesh.get_surface_count() == 2, "UAL mannequin mesh loaded")
 	print("== Basics")
 	_check(player.is_on_floor(), "player stands on the floor")
 	_check(String(playback.get_current_node()) == "Move", "anim state is Move at start (%s)" % playback.get_current_node())
@@ -60,9 +66,13 @@ func _run() -> void:
 	var sp: float = player.get_speed()
 	_check(sp > 4.0, "reaches run speed (%.2f m/s)" % sp)
 	_check(player.global_position.z < -2.0, "moved toward -Z (z=%.2f)" % player.global_position.z)
-	var skel: Skeleton3D = player.get_node("Visual/Mannequin/Skeleton3D")
-	var leg := skel.get_bone_pose_rotation(skel.find_bone("UpperLeg.L"))
-	_check(leg.angle_to(Quaternion.IDENTITY) > 0.05, "skeleton is animated while running (leg angle %.2f rad)" % leg.angle_to(Quaternion.IDENTITY))
+	var skel: Skeleton3D = player.get_node("Visual/Character/Armature/Skeleton3D")
+	var thigh := skel.find_bone("thigh_l")
+	var leg := skel.get_bone_pose_rotation(thigh)
+	var rest := skel.get_bone_rest(thigh).basis.get_rotation_quaternion()
+	_check(leg.angle_to(rest) > 0.1, "skeleton is animated while running (thigh %.2f rad from rest)" % leg.angle_to(rest))
+	var blend: float = tree.get("parameters/Move/locomotion/blend_position")
+	_check(blend > 4.0, "locomotion blend follows speed (%.2f)" % blend)
 	Input.action_release("move_forward")
 	await _frames(40)
 	_check(player.get_speed() < 0.3, "stops when released (%.2f)" % player.get_speed())
@@ -141,10 +151,43 @@ func _run() -> void:
 	print("== Stairs")
 	await _place(Vector3(-14, 0.05, -1.0))
 	Input.action_press("move_forward")
-	await _frames(110)
+	# Үстіңгі алаңға жеткенше жүреміз (жылдамдыққа тәуелсіз).
+	# Walk until the landing is reached, independent of run speed.
+	for i in 200:
+		await physics_frame
+		if player.global_position.z < -7.0:
+			break
 	Input.action_release("move_forward")
 	await _frames(30)
 	_check(player.global_position.y > 1.5, "walked up the stairs (y=%.2f)" % player.global_position.y)
+
+	print("== Fixed touch joystick")
+	await _place(Vector3(0, 0.05, 2))
+	var touch: CanvasLayer = lab.get_node("TouchControls")
+	touch.visible = true
+	var center: Vector2 = touch.call("_joy_center")
+	var press := InputEventScreenTouch.new()
+	press.index = 0
+	press.pressed = true
+	press.position = center + Vector2(20, -10)
+	touch._input(press)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = center + Vector2(0, -400)
+	drag.relative = Vector2(0, -380)
+	touch._input(drag)
+	_check(touch.call("_joy_center") == center, "joystick base did not move with the finger")
+	_check(Input.get_action_strength("move_forward") > 0.95, "full forward tilt (%.2f)" % Input.get_action_strength("move_forward"))
+	_check(Input.is_action_pressed("sprint"), "pulling past the ring sprints")
+	await _frames(60)
+	_check(player.get_speed() > 6.5, "sprint speed reached (%.2f m/s)" % player.get_speed())
+	var release := InputEventScreenTouch.new()
+	release.index = 0
+	release.pressed = false
+	release.position = drag.position
+	touch._input(release)
+	_check(not Input.is_action_pressed("move_forward") and not Input.is_action_pressed("sprint"), "release clears movement")
+	await _frames(40)
 
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)

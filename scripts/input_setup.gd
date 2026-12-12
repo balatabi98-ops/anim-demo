@@ -9,6 +9,7 @@ const ACTIONS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE],
 	"walk": [KEY_SHIFT],
+	"sprint": [KEY_CTRL],
 	"toggle_debug": [KEY_F1],
 }
 
@@ -28,6 +29,9 @@ func _ready() -> void:
 	var jb := InputEventJoypadButton.new()
 	jb.button_index = JOY_BUTTON_A
 	InputMap.action_add_event("jump", jb)
+	var sb := InputEventJoypadButton.new()
+	sb.button_index = JOY_BUTTON_LEFT_STICK
+	InputMap.action_add_event("sprint", sb)
 
 
 func _add_axis(action: String, axis: JoyAxis, value: float) -> void:
