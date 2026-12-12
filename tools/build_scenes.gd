@@ -119,6 +119,36 @@ func _timed(anim: StringName) -> AnimationNodeBlendTree:
 	return bt
 
 
+## Жүгіріп секіру: адым-секіру (jump_run) мен тізені көтеру (jump) араласады.
+## Үлесі: parameters/Jump/tuck/blend_amount (player.gd: running_jump_tuck).
+## Running jump: the stride leap mixed with a little of the knee-tuck jump.
+func _running_jump() -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"leap", _anim_node(&"jump_run"), Vector2(0, 0))
+	bt.add_node(&"tuck_jump", _anim_node(&"jump"), Vector2(0, 150))
+	bt.add_node(&"tuck", AnimationNodeBlend2.new(), Vector2(250, 50))
+	bt.connect_node(&"tuck", 0, &"leap")
+	bt.connect_node(&"tuck", 1, &"tuck_jump")
+	bt.connect_node(&"output", 0, &"tuck")
+	return bt
+
+
+## Жеңіл қону: ninja_jump_land клипі жерге тиюден сәл бұрын басталады (аяқ төмен
+## созылады), тұру позасымен араласады, сондықтан тізе аздап қана бүгіледі.
+## Тереңдігі: parameters/LandSoft/dip/blend_amount (player.gd: soft_land_depth).
+## Soft landing: ninja_jump_land starts just before contact (legs reach down) and is
+## mixed with the idle pose, so the knees only dip a little.
+func _soft_land() -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"stand", _anim_node(&"idle"), Vector2(0, 0))
+	bt.add_node(&"land", _anim_node(&"ninja_jump_land"), Vector2(0, 150))
+	bt.add_node(&"dip", AnimationNodeBlend2.new(), Vector2(250, 50))
+	bt.connect_node(&"dip", 0, &"stand")
+	bt.connect_node(&"dip", 1, &"land")
+	bt.connect_node(&"output", 0, &"dip")
+	return bt
+
+
 ## Анимациялардың табиғи жылдамдығы (аяқ жерде сырғымайтын жылдамдық, м/с).
 ## tools/build_character.gd арқылы өлшенген. Natural root speeds of the loops.
 const WALK_NATURAL := 0.96
@@ -147,9 +177,11 @@ func _locomotion() -> AnimationNodeBlendTree:
 func _state_machine() -> AnimationNodeStateMachine:
 	var sm := AnimationNodeStateMachine.new()
 	sm.add_node(&"Move", _locomotion(), Vector2(300, 100))
-	sm.add_node(&"Jump", _anim_node(&"jump"), Vector2(550, 0))
+	sm.add_node(&"Jump", _running_jump(), Vector2(550, 0))
+	sm.add_node(&"JumpStand", _anim_node(&"jump_stand"), Vector2(750, 0))
 	sm.add_node(&"Fall", _anim_node(&"fall"), Vector2(550, 120))
 	sm.add_node(&"Land", _anim_node(&"land"), Vector2(550, 240))
+	sm.add_node(&"LandSoft", _soft_land(), Vector2(750, 240))
 	sm.add_node(&"Vault", _timed(&"vault"), Vector2(300, 300))
 	sm.add_node(&"Mantle", _timed(&"mantle"), Vector2(100, 300))
 
@@ -157,10 +189,15 @@ func _state_machine() -> AnimationNodeStateMachine:
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"Fall", &"Land", &"Vault", &"Mantle"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
+	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
+	# JumpStand blends into the crouch over exactly the wind-up time.
+	# Fall-ға ауысу қысқа: travel() жүріп жатқан ауысу біткенше күтеді, ал қону кешікпеуі керек.
+	# Fades into Fall stay short: travel() waits for a running fade and landings must not lag.
 	var xfade := {
-		&"Jump": 0.12, &"Fall": 0.3, &"Land": 0.08, &"Move": 0.25, &"Vault": 0.15, &"Mantle": 0.15,
+		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
+		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15,
 	}
 	for a in states:
 		for b in states:
@@ -171,13 +208,14 @@ func _state_machine() -> AnimationNodeStateMachine:
 			# Жұмсақ ауысу қисығы. Smooth ease-in-out blend instead of linear.
 			tr.xfade_curve = _ease_curve()
 			if a == &"Land" and b == &"Move":
-				tr.xfade_time = 0.35
-			if a == &"Jump" and b == &"Fall":
-				tr.xfade_time = 0.4 # jump соңғы позасы = fall басы (same pose)
+				tr.xfade_time = 0.3
+			if a == &"LandSoft" and b == &"Move":
+				tr.xfade_time = 0.25
+			if a in [&"Jump", &"JumpStand", &"Fall"] and b == &"Move":
+				# Жерге 0.1 с қалғанда аяқ жүгіру позасына түседі. Legs reach down before contact.
+				tr.xfade_time = 0.1
 			if (a == &"Vault" or a == &"Mantle") and b == &"Move":
 				tr.xfade_time = 0.3
-			if a == &"Fall" and b == &"Move":
-				tr.xfade_time = 0.2
 			sm.add_transition(a, b, tr)
 	return sm
 
