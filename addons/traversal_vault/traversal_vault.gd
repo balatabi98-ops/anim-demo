@@ -44,6 +44,23 @@ const MANTLE := &"mantle"
 @export var mantle_duration_high := 1.15
 ## Vault-тан кейін кейіпкер сақтайтын жылдамдық. (Exit speed after vault.)
 @export var vault_exit_speed := 3.5
+@export_group("Path shape")
+## Жолдың пішінін анимацияға сәйкестендіру үшін (0..1, өту уақытының үлесі).
+## Match the motion path to your animation (fractions of the traversal time).
+## Vault: ең биік нүктеге жететін сәт. (Moment the body is over the obstacle.)
+@export_range(0.1, 0.9) var vault_apex_time := 0.5
+## Vault: аяқ жерге тиетін сәт. Қалған уақытта дене орнында қалады (қону анимациясы).
+## Moment the feet touch down; the body then stays put while the landing plays.
+@export_range(0.2, 1.0) var vault_land_time := 1.0
+## Vault: ең биік нүктеде денеңің (CharacterBody3D origin) кедергі үстінен биіктігі.
+## Тізе көтерілетін анимация үшін теріс мән қойыңыз (мысалы -0.5).
+## Body origin height above the obstacle top at the apex. Use a negative value
+## for tuck-jump animations where the feet are pulled up high.
+@export var vault_clearance := 0.12
+## Mantle: қабырғаға жетіп, асылатын сәт. (Moment the hands reach the ledge.)
+@export_range(0.05, 0.8) var mantle_reach_time := 0.3
+## Mantle: дене жиектен асатын сәт. (Moment the body passes over the edge.)
+@export_range(0.1, 0.95) var mantle_over_time := 0.62
 @export_group("Debug")
 @export var debug_draw := false
 
@@ -211,20 +228,27 @@ func _begin(info: Dictionary) -> void:
 		approach.y = start.y
 		# Бастапқы нүкте қабырғадан алыс болса, алдымен жақындаймыз.
 		var mid := edge + _dir * ((target - edge).length() * 0.35)
+		var apex_t := vault_apex_time
+		var land_t := maxf(vault_land_time, apex_t + 0.1)
+		var apex_y := maxf(top_y + vault_clearance, start.y + height * 0.4)
 		_keys.append(Vector4(start.x, start.y, start.z, 0.0))
-		_keys.append(Vector4(lerpf(start.x, approach.x, 0.8), start.y + height * 0.35, lerpf(start.z, approach.z, 0.8), 0.2))
-		_keys.append(Vector4(mid.x, top_y + 0.12, mid.z, 0.5))
+		_keys.append(Vector4(lerpf(start.x, approach.x, 0.8), start.y + maxf(apex_y - start.y, 0.0) * 0.35, lerpf(start.z, approach.z, 0.8), apex_t * 0.4))
+		_keys.append(Vector4(mid.x, apex_y, mid.z, apex_t))
 		var down := target.lerp(mid, 0.35)
-		_keys.append(Vector4(down.x, lerpf(target.y, top_y, 0.45), down.z, 0.75))
-		_keys.append(Vector4(target.x, target.y, target.z, 1.0))
+		_keys.append(Vector4(down.x, lerpf(target.y, apex_y, 0.45), down.z, lerpf(apex_t, land_t, 0.5)))
+		_keys.append(Vector4(target.x, target.y, target.z, land_t))
+		if land_t < 1.0:
+			_keys.append(Vector4(target.x, target.y, target.z, 1.0))
 	else:
 		var hf := clampf(inverse_lerp(min_height, max_mantle_height, height), 0.0, 1.0)
 		_duration = lerpf(mantle_duration_low, mantle_duration_high, hf)
 		var hang_y := maxf(start.y, top_y - 1.0)
 		var over := edge + _dir * 0.1
 		_keys.append(Vector4(start.x, start.y, start.z, 0.0))
-		_keys.append(Vector4(at_wall.x, hang_y, at_wall.z, 0.3))
-		_keys.append(Vector4(over.x, top_y - 0.2, over.z, 0.62))
+		var reach_t := mantle_reach_time
+		var over_t := maxf(mantle_over_time, reach_t + 0.05)
+		_keys.append(Vector4(at_wall.x, hang_y, at_wall.z, reach_t))
+		_keys.append(Vector4(over.x, top_y - 0.2, over.z, over_t))
 		_keys.append(Vector4(target.x, target.y, target.z, 1.0))
 	character.velocity = Vector3.ZERO
 	set_physics_process(true)

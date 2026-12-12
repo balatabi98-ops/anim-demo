@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_dqkch"]
-[ext_resource type="PackedScene" path="res://characters/mannequin/mannequin.tscn" id="2_qlg0r"]
-[ext_resource type="AnimationLibrary" path="res://characters/mannequin/mannequin_anims.tres" id="3_tuyoq"]
+[ext_resource type="PackedScene" path="res://characters/ual/UAL2_Standard.glb" id="2_qlg0r"]
+[ext_resource type="AnimationLibrary" path="res://characters/ual/ual_anims.res" id="3_tuyoq"]
 [ext_resource type="Script" path="res://addons/traversal_vault/traversal_vault.gd" id="4_fjrip"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_smehm"]
@@ -40,130 +40,173 @@ animation = &"walk"
 animation = &"run"
 
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_fulsm"]
-animation = &"run"
+animation = &"sprint"
 
 [sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_4r5pv"]
 min_space = 0.0
-max_space = 6.0
+max_space = 8.0
 blend_point_0/node = SubResource("AnimationNodeAnimation_oprun")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"idle"
 blend_point_1/node = SubResource("AnimationNodeAnimation_a8ls1")
-blend_point_1/pos = 1.6
+blend_point_1/pos = 0.96
 blend_point_1/name = &"walk"
 blend_point_2/node = SubResource("AnimationNodeAnimation_qfm1y")
-blend_point_2/pos = 4.5
+blend_point_2/pos = 5.8
 blend_point_2/name = &"run"
 blend_point_3/node = SubResource("AnimationNodeAnimation_fulsm")
-blend_point_3/pos = 6.0
+blend_point_3/pos = 7.3
 blend_point_3/name = &"sprint"
 
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_60mlk"]
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_60mlk"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_i4ail"]
+nodes/locomotion/node = SubResource("AnimationNodeBlendSpace1D_4r5pv")
+nodes/locomotion/position = Vector2(0, 0)
+nodes/pace/node = SubResource("AnimationNodeTimeScale_60mlk")
+nodes/pace/position = Vector2(250, 0)
+node_connections = [&"output", 0, &"pace", &"pace", 0, &"locomotion"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a38lo"]
 animation = &"vault"
 
-[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_i4ail"]
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_4ni07"]
 
-[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_a38lo"]
-nodes/anim/node = SubResource("AnimationNodeAnimation_60mlk")
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_l71n6"]
+nodes/anim/node = SubResource("AnimationNodeAnimation_a38lo")
 nodes/anim/position = Vector2(0, 0)
-nodes/speed/node = SubResource("AnimationNodeTimeScale_i4ail")
+nodes/speed/node = SubResource("AnimationNodeTimeScale_4ni07")
 nodes/speed/position = Vector2(200, 0)
 node_connections = [&"output", 0, &"speed", &"speed", 0, &"anim"]
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4ni07"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ke2ow"]
 advance_mode = 2
 
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_l71n6"]
-xfade_time = 0.1
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ke2ow"]
-xfade_time = 0.25
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ujl30"]
-xfade_time = 0.08
+[sub_resource type="Curve" id="Curve_ujl30"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_31cv2"]
 xfade_time = 0.12
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_pf23h"]
-xfade_time = 0.12
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dt7fs"]
-xfade_time = 0.2
+xfade_time = 0.08
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wqfne"]
-xfade_time = 0.25
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_wnwbv"]
-xfade_time = 0.08
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gl8cc"]
-xfade_time = 0.12
+xfade_time = 0.25
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_487ah"]
-xfade_time = 0.12
+xfade_time = 0.4
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_md1ol"]
-xfade_time = 0.2
+xfade_time = 0.08
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bj30b"]
-xfade_time = 0.1
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jc3p3"]
-xfade_time = 0.08
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hax0n"]
-xfade_time = 0.12
+xfade_time = 0.2
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_t4otl"]
 xfade_time = 0.12
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j2b1d"]
-xfade_time = 0.3
+xfade_time = 0.08
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_cs1tg"]
-xfade_time = 0.1
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2dvfe"]
-xfade_time = 0.25
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_giy8y"]
-xfade_time = 0.12
+xfade_time = 0.35
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fdfoy"]
 xfade_time = 0.12
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hhpqf"]
-xfade_time = 0.25
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_g5jhy"]
-xfade_time = 0.1
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_holxr"]
-xfade_time = 0.25
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mx1m4"]
-xfade_time = 0.08
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4gjji"]
 xfade_time = 0.12
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_u2ulf"]
-xfade_time = 0.25
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_6e8lb"]
-xfade_time = 0.1
+xfade_time = 0.08
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2gdjj"]
-xfade_time = 0.25
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sc3ue"]
-xfade_time = 0.08
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_lxlsd"]
 xfade_time = 0.12
+xfade_curve = SubResource("Curve_ujl30")
 
-[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_ha2mi"]
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ha2mi"]
+xfade_time = 0.3
+xfade_curve = SubResource("Curve_ujl30")
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_apa73"]
+xfade_time = 0.08
+xfade_curve = SubResource("Curve_ujl30")
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_74r1k"]
+xfade_time = 0.15
+xfade_curve = SubResource("Curve_ujl30")
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_8svfe"]
 states/Fall/node = SubResource("AnimationNodeAnimation_ur7pv")
 states/Fall/position = Vector2(550, 120)
 states/Jump/node = SubResource("AnimationNodeAnimation_y4r1p")
@@ -172,54 +215,60 @@ states/Land/node = SubResource("AnimationNodeAnimation_d2wvv")
 states/Land/position = Vector2(550, 240)
 states/Mantle/node = SubResource("AnimationNodeBlendTree_f1ej7")
 states/Mantle/position = Vector2(100, 300)
-states/Move/node = SubResource("AnimationNodeBlendSpace1D_4r5pv")
+states/Move/node = SubResource("AnimationNodeBlendTree_i4ail")
 states/Move/position = Vector2(300, 100)
-states/Vault/node = SubResource("AnimationNodeBlendTree_a38lo")
+states/Vault/node = SubResource("AnimationNodeBlendTree_l71n6")
 states/Vault/position = Vector2(300, 300)
-transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition_4ni07"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_l71n6"), "Move", "Fall", SubResource("AnimationNodeStateMachineTransition_ke2ow"), "Move", "Land", SubResource("AnimationNodeStateMachineTransition_ujl30"), "Move", "Vault", SubResource("AnimationNodeStateMachineTransition_31cv2"), "Move", "Mantle", SubResource("AnimationNodeStateMachineTransition_pf23h"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_dt7fs"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_wqfne"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_wnwbv"), "Jump", "Vault", SubResource("AnimationNodeStateMachineTransition_gl8cc"), "Jump", "Mantle", SubResource("AnimationNodeStateMachineTransition_487ah"), "Fall", "Move", SubResource("AnimationNodeStateMachineTransition_md1ol"), "Fall", "Jump", SubResource("AnimationNodeStateMachineTransition_bj30b"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_jc3p3"), "Fall", "Vault", SubResource("AnimationNodeStateMachineTransition_hax0n"), "Fall", "Mantle", SubResource("AnimationNodeStateMachineTransition_t4otl"), "Land", "Move", SubResource("AnimationNodeStateMachineTransition_j2b1d"), "Land", "Jump", SubResource("AnimationNodeStateMachineTransition_cs1tg"), "Land", "Fall", SubResource("AnimationNodeStateMachineTransition_2dvfe"), "Land", "Vault", SubResource("AnimationNodeStateMachineTransition_giy8y"), "Land", "Mantle", SubResource("AnimationNodeStateMachineTransition_fdfoy"), "Vault", "Move", SubResource("AnimationNodeStateMachineTransition_hhpqf"), "Vault", "Jump", SubResource("AnimationNodeStateMachineTransition_g5jhy"), "Vault", "Fall", SubResource("AnimationNodeStateMachineTransition_holxr"), "Vault", "Land", SubResource("AnimationNodeStateMachineTransition_mx1m4"), "Vault", "Mantle", SubResource("AnimationNodeStateMachineTransition_4gjji"), "Mantle", "Move", SubResource("AnimationNodeStateMachineTransition_u2ulf"), "Mantle", "Jump", SubResource("AnimationNodeStateMachineTransition_6e8lb"), "Mantle", "Fall", SubResource("AnimationNodeStateMachineTransition_2gdjj"), "Mantle", "Land", SubResource("AnimationNodeStateMachineTransition_sc3ue"), "Mantle", "Vault", SubResource("AnimationNodeStateMachineTransition_lxlsd")]
+transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition_ke2ow"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_31cv2"), "Move", "Fall", SubResource("AnimationNodeStateMachineTransition_pf23h"), "Move", "Land", SubResource("AnimationNodeStateMachineTransition_dt7fs"), "Move", "Vault", SubResource("AnimationNodeStateMachineTransition_wqfne"), "Move", "Mantle", SubResource("AnimationNodeStateMachineTransition_wnwbv"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_gl8cc"), "Jump", "Fall", SubResource("AnimationNodeStateMachineTransition_487ah"), "Jump", "Land", SubResource("AnimationNodeStateMachineTransition_md1ol"), "Jump", "Vault", SubResource("AnimationNodeStateMachineTransition_bj30b"), "Jump", "Mantle", SubResource("AnimationNodeStateMachineTransition_jc3p3"), "Fall", "Move", SubResource("AnimationNodeStateMachineTransition_hax0n"), "Fall", "Jump", SubResource("AnimationNodeStateMachineTransition_t4otl"), "Fall", "Land", SubResource("AnimationNodeStateMachineTransition_j2b1d"), "Fall", "Vault", SubResource("AnimationNodeStateMachineTransition_cs1tg"), "Fall", "Mantle", SubResource("AnimationNodeStateMachineTransition_2dvfe"), "Land", "Move", SubResource("AnimationNodeStateMachineTransition_giy8y"), "Land", "Jump", SubResource("AnimationNodeStateMachineTransition_fdfoy"), "Land", "Fall", SubResource("AnimationNodeStateMachineTransition_hhpqf"), "Land", "Vault", SubResource("AnimationNodeStateMachineTransition_g5jhy"), "Land", "Mantle", SubResource("AnimationNodeStateMachineTransition_holxr"), "Vault", "Move", SubResource("AnimationNodeStateMachineTransition_mx1m4"), "Vault", "Jump", SubResource("AnimationNodeStateMachineTransition_4gjji"), "Vault", "Fall", SubResource("AnimationNodeStateMachineTransition_u2ulf"), "Vault", "Land", SubResource("AnimationNodeStateMachineTransition_6e8lb"), "Vault", "Mantle", SubResource("AnimationNodeStateMachineTransition_2gdjj"), "Mantle", "Move", SubResource("AnimationNodeStateMachineTransition_sc3ue"), "Mantle", "Jump", SubResource("AnimationNodeStateMachineTransition_lxlsd"), "Mantle", "Fall", SubResource("AnimationNodeStateMachineTransition_ha2mi"), "Mantle", "Land", SubResource("AnimationNodeStateMachineTransition_apa73"), "Mantle", "Vault", SubResource("AnimationNodeStateMachineTransition_74r1k")]
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_apa73"]
+[sub_resource type="SphereShape3D" id="SphereShape3D_2a3c5"]
 radius = 0.2
 
-[node name="Player" type="CharacterBody3D" unique_id=1173951330]
+[node name="Player" type="CharacterBody3D" unique_id=856724325]
 collision_layer = 2
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
 script = ExtResource("1_dqkch")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=930937162]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1899189483]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_smehm")
 
-[node name="Visual" type="Node3D" parent="." unique_id=171356273]
+[node name="Visual" type="Node3D" parent="." unique_id=1510619302]
 
-[node name="Mannequin" type="Node3D" parent="Visual" unique_id=1043579403 instance=ExtResource("2_qlg0r")]
+[node name="Character" type="Node3D" parent="Visual" unique_id=1923284577 instance=ExtResource("2_qlg0r")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=20199788]
-root_node = NodePath("../Visual/Mannequin")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1479397488]
+root_node = NodePath("../Visual/Character")
 libraries/ = ExtResource("3_tuyoq")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=967865822]
-root_node = NodePath("../Visual/Mannequin")
-tree_root = SubResource("AnimationNodeStateMachine_ha2mi")
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1809679353]
+root_node = NodePath("../Visual/Character")
+tree_root = SubResource("AnimationNodeStateMachine_8svfe")
 anim_player = NodePath("../AnimationPlayer")
 parameters/Mantle/speed/scale = 1.0
-parameters/Move/blend_position = 0.0
+parameters/Move/locomotion/blend_position = 0.0
+parameters/Move/pace/scale = 1.0
 parameters/Vault/speed/scale = 1.0
 
-[node name="TraversalVault" type="Node" parent="." unique_id=1233016998]
+[node name="TraversalVault" type="Node" parent="." unique_id=605489476]
 script = ExtResource("4_fjrip")
+vault_apex_time = 0.33
+vault_land_time = 0.58
+vault_clearance = -0.5
+mantle_reach_time = 0.25
+mantle_over_time = 0.72
 debug_draw = true
 
-[node name="CameraPivot" type="Node3D" parent="." unique_id=1131211513]
+[node name="CameraPivot" type="Node3D" parent="." unique_id=368915364]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=97459744]
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1542912512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
-shape = SubResource("SphereShape3D_apa73")
+shape = SubResource("SphereShape3D_2a3c5")
 spring_length = 3.6
 margin = 0.15
 
-[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=897343597]
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=136495010]
 current = true
 fov = 70.0

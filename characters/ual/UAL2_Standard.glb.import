@@ -1,0 +1,58 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://c4txwgdph5dva"
+path="res://.godot/imported/UAL2_Standard.glb-705df1dd50c9ebf7736931782ca5d402.scn"
+
+[deps]
+
+source_file="res://characters/ual/UAL2_Standard.glb"
+dest_files=["res://.godot/imported/UAL2_Standard.glb-705df1dd50c9ebf7736931782ca5d402.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=false
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"M_Joints": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://characters/ual/materials/mannequin_joints.tres",
+"use_external/path": "res://characters/ual/materials/mannequin_joints.tres"
+},
+"M_Main": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://characters/ual/materials/mannequin_body.tres",
+"use_external/path": "res://characters/ual/materials/mannequin_body.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1
