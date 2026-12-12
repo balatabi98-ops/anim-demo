@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Телефонға арналған басқару: сол төменгі бұрышта бір орында тұратын джойстик,
 ## экранның қалған жерінде камераны саусақпен бұру, оң төменгі бұрышта секіру батырмасы.
 ## Touch controls: fixed joystick (bottom-left, never moves), camera drag anywhere else,
-## jump button bottom-right. Pull the knob past the ring to sprint.
+## jump button bottom-right, crouch/slide button left of it. Pull the knob past the ring to sprint.
 
 @export var always_visible := false
 @export var joystick_radius := 110.0
@@ -11,6 +11,9 @@ extends CanvasLayer
 ## Саусақ сақинадан осынша алыс кетсе, sprint. (Pull this far past the ring to sprint.)
 @export var sprint_pull_scale := 1.35
 @export var jump_button_radius := 70.0
+## Отыру батырмасы: тұрып басса - отырады/тұрады, жүгіріп келе жатып басса - сырғиды.
+## Crouch button: toggles crouch; while running it starts a slide.
+@export var crouch_button_radius := 55.0
 @export var margin := 70.0
 
 var _overlay: Control
@@ -19,6 +22,8 @@ var _joy_knob := Vector2.ZERO
 var _sprinting := false
 var _look_index := -1
 var _jump_index := -1
+var _crouch_index := -1
+var _crouch_lit := false
 
 
 func _ready() -> void:
@@ -37,6 +42,25 @@ func _jump_center() -> Vector2:
 	return Vector2(s.x - jump_button_radius - margin, s.y - jump_button_radius - margin)
 
 
+func _crouch_center() -> Vector2:
+	var s := _overlay.get_viewport_rect().size
+	var jc := _jump_center()
+	return Vector2(jc.x - jump_button_radius - 40.0 - crouch_button_radius, s.y - margin - crouch_button_radius)
+
+
+## Кейіпкер отырса, батырма жарық болады. Light the button while crouched or sliding.
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	var lit := false
+	for n in get_tree().get_nodes_in_group("camera_look"):
+		if n.has_method("is_crouching") and n.is_crouching():
+			lit = true
+	if lit != _crouch_lit:
+		_crouch_lit = lit
+		_overlay.queue_redraw()
+
+
 ## Джойстиктің тұрақты орны. The joystick base never moves.
 func _joy_center() -> Vector2:
 	var s := _overlay.get_viewport_rect().size
@@ -52,6 +76,9 @@ func _input(event: InputEvent) -> void:
 			if t.position.distance_to(_jump_center()) <= jump_button_radius * 1.25 and _jump_index == -1:
 				_jump_index = t.index
 				Input.action_press("jump")
+			elif t.position.distance_to(_crouch_center()) <= crouch_button_radius * 1.2 and _crouch_index == -1:
+				_crouch_index = t.index
+				Input.action_press("crouch")
 			elif t.position.distance_to(_joy_center()) <= joystick_radius * joystick_grab_scale and _joy_index == -1:
 				_joy_index = t.index
 				_update_joystick(t.position)
@@ -61,6 +88,9 @@ func _input(event: InputEvent) -> void:
 			if t.index == _jump_index:
 				_jump_index = -1
 				Input.action_release("jump")
+			elif t.index == _crouch_index:
+				_crouch_index = -1
+				Input.action_release("crouch")
 			elif t.index == _joy_index:
 				_joy_index = -1
 				_joy_knob = Vector2.ZERO
@@ -130,3 +160,10 @@ func _draw_overlay() -> void:
 	# Жоғары көрсеткі (секіру белгісі). Up arrow icon.
 	var a := jump_button_radius * 0.45
 	_overlay.draw_colored_polygon(PackedVector2Array([jc + Vector2(0, -a), jc + Vector2(a * 0.8, a * 0.35), jc + Vector2(-a * 0.8, a * 0.35)]), Color(1, 1, 1, 0.8))
+	var cc := _crouch_center()
+	var on := _crouch_index != -1 or _crouch_lit
+	_overlay.draw_circle(cc, crouch_button_radius, Color(0.4, 1.0, 0.5, 0.35) if _crouch_lit else (strong if on else white))
+	_overlay.draw_arc(cc, crouch_button_radius, 0.0, TAU, 48, strong, 3.0)
+	# Төмен көрсеткі (отыру белгісі). Down arrow icon.
+	var b := crouch_button_radius * 0.45
+	_overlay.draw_colored_polygon(PackedVector2Array([cc + Vector2(0, b), cc + Vector2(b * 0.8, -b * 0.35), cc + Vector2(-b * 0.8, -b * 0.35)]), Color(1, 1, 1, 0.8))

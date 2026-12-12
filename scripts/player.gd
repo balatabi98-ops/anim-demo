@@ -33,6 +33,13 @@ signal state_changed(state: StringName)
 ## Impact speed that triggers the heavy landing (about a 2 m drop).
 @export var hard_land_speed := 9.0
 @export var land_duration := 0.35
+## Биіктен осыдан тез жүгіріп қонса, ауыр қонудың орнына домалайды (м/с).
+## Landing hard while moving faster than this rolls instead (m/s).
+@export var roll_min_speed := 2.5
+## Домалау уақыты және басындағы/соңындағы жылдамдық. Roll time and speeds.
+@export var roll_duration := 0.85
+@export var roll_speed_start := 4.5
+@export var roll_speed_end := 2.0
 ## Жеңіл қону (тізе сәл бүгіледі). Soft knee dip after small jumps.
 @export var soft_land_duration := 0.25
 ## Жеңіл қонудың тереңдігі (0 - бүгілмейді, 1 - толық шоқиады). Soft landing depth.
@@ -41,6 +48,28 @@ signal state_changed(state: StringName)
 @export_range(0.0, 1.0) var running_jump_tuck := 0.3
 ## Жерге қанша уақыт қалғанда аяқ қонуға дайындалады (с). Leg reach before contact.
 @export var land_anticipation := 0.1
+@export_group("Crouch and slide")
+## Отырып жүру жылдамдығы (анимацияның табиғи жылдамдығы 0.56 м/с). Crouch walk speed.
+@export var crouch_speed := 1.1
+## Капсула биіктігі: тұрғанда, отырғанда, сырғығанда. Capsule heights.
+@export var stand_height := 1.8
+@export var crouch_height := 1.2
+@export var slide_height := 0.8
+## Осыдан тез жүгіріп келе жатып отыру батырмасын басса, сырғиды (м/с). Slide trigger speed.
+@export var slide_min_speed := 4.0
+## Сырғу кезіндегі үйкеліс (м/с²), тоқтау жылдамдығы, ең ұзақ уақыты және бұрылуы.
+## Slide friction, end speed, max time and steering (rad/s).
+@export var slide_friction := 4.5
+@export var slide_end_speed := 2.2
+@export var slide_max_time := 1.1
+@export var slide_steer := 1.2
+## Сырғудан тұру анимациясының уақыты. Get-up time after a slide.
+@export var slide_exit_time := 0.45
+@export_group("Ledge")
+## Асылғанда тізенің бүгілуі (0 - түзу, 1 - құлау позасы). Knee bend while hanging.
+@export_range(0.0, 1.0) var hang_legs := 0.3
+## Тартылғанда тізе көтеріледі. Knees come up during the pull-up.
+@export_range(0.0, 1.0) var pull_legs := 0.8
 @export_group("Camera")
 @export var look_sensitivity := 0.25
 @export var touch_look_sensitivity := 0.35
@@ -55,9 +84,14 @@ signal state_changed(state: StringName)
 @onready var spring: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var traversal: TraversalVault = $TraversalVault
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
+@onready var ledge: LedgeHang = get_node_or_null("LedgeHang")
+@onready var skeleton: Skeleton3D = $Visual/Character/Armature/Skeleton3D
+@onready var body_shape: CollisionShape3D = $CollisionShape3D
 
 ## Анимацияның табиғи ең жоғары жылдамдығы (sprint). Бұдан тез болса, цикл тездейді.
 const SPRINT_NATURAL := 7.3
+## Отырып жүрудің табиғи жылдамдығы. Natural speed of the crouch walk clip.
+const CROUCH_NATURAL := 0.56
 
 var state: StringName = &"ground"
 var _yaw := PI # модель +Z-ке қарайды, ал бастапқы бағыт -Z (start facing -Z)
@@ -69,6 +103,16 @@ var _jump_buf := 0.0
 var _air_time := 0.0
 var _land_timer := 0.0
 var _hard_land := false
+var _roll_timer := 0.0
+var _crouched := false
+var _sliding := false
+var _slide_time := 0.0
+var _slide_speed := 0.0
+var _slide_dir := Vector3.FORWARD
+var _slide_exit := 0.0
+var _stance := 0.0
+var _cam_h := 0.0
+var _roll_dir := Vector3.FORWARD
 var _windup := 0.0
 var _jump_anim: StringName = &"Jump"
 var _jumped := false
@@ -81,11 +125,19 @@ func _ready() -> void:
 	_playback = anim_tree.get("parameters/playback")
 	anim_tree.set("parameters/LandSoft/dip/blend_amount", soft_land_depth)
 	anim_tree.set("parameters/Jump/tuck/blend_amount", running_jump_tuck)
+	_cam_h = camera_height
+	# Капсуланы өзгертеміз, сондықтан өз көшірмемізді аламыз. Own copy: we resize it.
+	body_shape.shape = body_shape.shape.duplicate()
 	cam_pivot.top_level = true
 	cam_pivot.global_position = global_position + Vector3.UP * camera_height
 	spring.add_excluded_object(get_rid())
 	traversal.traversal_started.connect(_on_traversal_started)
 	traversal.traversal_finished.connect(_on_traversal_finished)
+	if ledge != null:
+		ledge.skeleton = skeleton
+		ledge.hang_started.connect(_on_hang_started)
+		ledge.climb_over_started.connect(_on_climb_over_started)
+		ledge.hang_finished.connect(_on_hang_finished)
 	_apply_visual_rotation()
 
 
@@ -123,11 +175,43 @@ func _physics_process(delta: float) -> void:
 	if amount > 0.001:
 		move_dir = move_dir / move_dir.length()
 
+	if ledge != null and ledge.is_active():
+		# Асылып тұр: денені LedgeHang қозғайды. Hanging: LedgeHang moves the body.
+		ledge.update_input(move_dir * amount, Input.is_action_just_pressed("jump"), Input.is_action_just_pressed("crouch"))
+		_jump_buf = 0.0
+		_face(ledge.get_direction(), delta * 2.0)
+		_update_hang_animation(delta)
+		_update_camera(delta)
+		return
+
 	var target_speed := _speed_for(amount)
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 	var on_floor := is_on_floor()
+	_update_crouch(on_floor, hvel, move_dir, amount, delta)
 
-	if on_floor:
+	if on_floor and _sliding:
+		# Сырғу: екпінмен алға, үйкеліс баяулатады, аздап бұруға болады.
+		# Slide: momentum carries forward, friction slows it, a little steering.
+		_slide_time += delta
+		_slide_speed = maxf(_slide_speed - slide_friction * delta, 0.0)
+		if amount > 0.1:
+			var turn := clampf(_slide_dir.signed_angle_to(move_dir, Vector3.UP), -slide_steer * delta, slide_steer * delta)
+			_slide_dir = _slide_dir.rotated(Vector3.UP, turn)
+		if _slide_speed < slide_end_speed or _slide_time > slide_max_time:
+			if _can_stand():
+				_end_slide(true)
+			else:
+				# Кедергінің астында тоқтамаймыз, шыққанша сырғи береміз.
+				# Still under something: keep sliding slowly until clear.
+				_slide_speed = slide_end_speed
+		hvel = _slide_dir * _slide_speed
+	elif on_floor and _roll_timer > 0.0:
+		# Домалау: бағыт бекітілген, жылдамдық біртіндеп азаяды. Rolling: fixed direction, slowing down.
+		_roll_timer = maxf(_roll_timer - delta, 0.0)
+		var k := 1.0 - _roll_timer / roll_duration
+		hvel = _roll_dir * lerpf(roll_speed_start, roll_speed_end, k)
+		_jump_buf = 0.0
+	elif on_floor:
 		_coyote = coyote_time
 		var rate := acceleration if target_speed > hvel.length() else deceleration
 		if _land_timer > 0.0 and _hard_land:
@@ -166,6 +250,11 @@ func _physics_process(delta: float) -> void:
 				_launch(&"JumpStand")
 				on_floor = false
 
+	# Ауада қол жететін жиек болса, асыламыз. Grab a reachable ledge while airborne.
+	if not on_floor and ledge != null and _air_time > 0.05:
+		if ledge.try_grab(_facing_dir(), move_dir * amount):
+			return
+
 	if not on_floor:
 		velocity.y -= gravity * delta
 		_air_time += delta
@@ -184,13 +273,95 @@ func _physics_process(delta: float) -> void:
 	# Кейіпкер джойстик бағытына қарайды: қабырғаға тіреліп тұрса да оған қарап тұрады.
 	# Ауада баяу бұрылады. Face the stick direction even when a wall blocks the
 	# movement (so it can face and run at a wall); turning is slower in the air.
-	if amount > 0.05:
+	if _roll_timer > 0.0:
+		_face(_roll_dir, delta)
+	elif _sliding:
+		_face(_slide_dir, delta)
+	elif amount > 0.05:
 		_face(move_dir, delta * (1.0 if on_floor else 0.4))
 	else:
 		_lean = lerpf(_lean, 0.0, 8.0 * delta)
 		_apply_visual_rotation()
 	_update_animation()
 	_update_camera(delta)
+
+
+## Отыру/тұру, сырғуды бастау және капсула биіктігі. Crouch toggle, slide start, capsule size.
+func _update_crouch(on_floor: bool, hvel: Vector3, move_dir: Vector3, amount: float, delta: float) -> void:
+	var crouch_pressed := Input.is_action_just_pressed("crouch")
+	if _sliding:
+		if not on_floor:
+			_end_slide(false) # жиектен түсіп кетті (slid off a ledge)
+		elif crouch_pressed:
+			_end_slide(true)
+		elif _jump_buf > 0.0:
+			# Сырғудан секіру: тұруға орын болса. Jump out of a slide if there is headroom.
+			if _can_stand():
+				_end_slide(false)
+			else:
+				_jump_buf = 0.0
+	elif on_floor and crouch_pressed and _roll_timer <= 0.0 and _windup <= 0.0:
+		if hvel.length() > slide_min_speed:
+			_start_slide(hvel)
+		elif _crouched:
+			if _can_stand():
+				_crouched = false
+		else:
+			_crouched = true
+	if _crouched and _jump_buf > 0.0:
+		if _can_stand():
+			_crouched = false # тұрып барып секіреді (stand up, then jump)
+		else:
+			_jump_buf = 0.0
+	if _crouched and not on_floor and _can_stand():
+		_crouched = false
+	_slide_exit = maxf(_slide_exit - delta, 0.0)
+
+	var h := slide_height if _sliding else (crouch_height if _crouched else stand_height)
+	var cap := body_shape.shape as CapsuleShape3D
+	if not is_equal_approx(cap.height, h):
+		cap.height = h
+		body_shape.position.y = h * 0.5
+	var want := 1.0 if _crouched else 0.0
+	_stance = move_toward(_stance, want, delta * 6.0)
+
+
+func _start_slide(hvel: Vector3) -> void:
+	_sliding = true
+	_crouched = false
+	_slide_time = 0.0
+	_slide_speed = hvel.length()
+	_slide_dir = hvel.normalized()
+	_land_timer = 0.0
+
+
+func _end_slide(get_up: bool) -> void:
+	_sliding = false
+	if _can_stand():
+		_crouched = false
+		if get_up and is_on_floor():
+			_slide_exit = slide_exit_time
+	else:
+		_crouched = true # үстінде кедергі бар, отырып қалады (no headroom: stay crouched)
+		_stance = 1.0
+
+
+## Тұрып тұруға орын бар ма. Is there room to stand up here?
+func _can_stand() -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.28
+	shape.height = stand_height - 0.1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis(), global_position + Vector3.UP * (stand_height * 0.5 + 0.05))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Отырып тұр ма (touch батырмасын жарықтандыру үшін). For the touch button highlight.
+func is_crouching() -> bool:
+	return _crouched or _sliding
 
 
 func _launch(anim_state: StringName) -> void:
@@ -202,6 +373,12 @@ func _launch(anim_state: StringName) -> void:
 
 func _on_landed(impact_speed: float, horizontal_speed: float) -> void:
 	match _landing_state(impact_speed, horizontal_speed):
+		&"Roll":
+			_roll_timer = roll_duration
+			var h := Vector3(velocity.x, 0.0, velocity.z)
+			_roll_dir = h.normalized() if h.length() > 0.1 else _facing_dir()
+			var roll_len := anim_player.get_animation(&"roll_land").length
+			anim_tree.set("parameters/Roll/speed/scale", roll_len / roll_duration)
 		&"Land":
 			_land_timer = land_duration
 			_hard_land = true
@@ -218,7 +395,7 @@ func _on_landed(impact_speed: float, horizontal_speed: float) -> void:
 ## (running keeps its cycle so feet do not slide; tiny stair hops do too).
 func _landing_state(impact_speed: float, horizontal_speed: float) -> StringName:
 	if impact_speed > hard_land_speed:
-		return &"Land"
+		return &"Roll" if horizontal_speed > roll_min_speed else &"Land"
 	if impact_speed > 3.0 and horizontal_speed < 2.0:
 		return &"LandSoft"
 	return &"Move"
@@ -239,6 +416,8 @@ func _time_to_ground() -> float:
 func _speed_for(amount: float) -> float:
 	if amount <= 0.001:
 		return 0.0
+	if _crouched:
+		return crouch_speed * amount
 	if Input.is_action_pressed("walk"):
 		return walk_speed * amount
 	if Input.is_action_pressed("sprint") and amount > 0.9:
@@ -275,10 +454,19 @@ func _apply_visual_rotation() -> void:
 func _update_animation() -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	anim_tree.set("parameters/Move/locomotion/blend_position", speed)
-	anim_tree.set("parameters/Move/pace/scale", maxf(1.0, speed / SPRINT_NATURAL))
+	anim_tree.set("parameters/Move/crouch/blend_position", speed)
+	anim_tree.set("parameters/Move/stance/blend_amount", _stance)
+	var pace := lerpf(maxf(1.0, speed / SPRINT_NATURAL), maxf(1.0, speed / CROUCH_NATURAL), _stance)
+	anim_tree.set("parameters/Move/pace/scale", pace)
 	var new_state: StringName
-	if _windup > 0.0:
+	if _sliding and is_on_floor():
+		new_state = &"Slide"
+	elif _slide_exit > 0.0 and is_on_floor():
+		new_state = &"SlideExit"
+	elif _windup > 0.0:
 		new_state = &"JumpStand"
+	elif is_on_floor() and _roll_timer > 0.0:
+		new_state = &"Roll"
 	elif is_on_floor():
 		if _land_timer > 0.0:
 			new_state = &"Land" if _hard_land else &"LandSoft"
@@ -298,9 +486,9 @@ func _air_state(speed: float) -> StringName:
 	var ttg := _time_to_ground()
 	if velocity.y <= 0.0 and ttg < land_anticipation:
 		var landing := _landing_state(-velocity.y + gravity * ttg, speed)
-		if landing != &"Land": # ауыр қону жерге тигенде басталады (heavy one starts on contact)
+		if landing not in [&"Land", &"Roll"]: # ауыр қону мен домалау жерге тигенде басталады
 			return landing
-	if current == &"Fall":
+	if current in [&"Fall", &"Hang"]:
 		return &"Fall"
 	if _jumped and velocity.y > 0.0:
 		return _jump_anim
@@ -323,13 +511,22 @@ func _set_state(s: StringName) -> void:
 		else:
 			_playback.travel(s)
 	var label := s.to_lower()
+	if label == "move" and _crouched:
+		label = "crouch"
 	if label != state:
 		state = label
 		state_changed.emit(state)
 
 
 func _update_camera(delta: float) -> void:
-	var target := global_position + Vector3.UP * camera_height
+	# Отырғанда және сырғығанда камера төмендейді. Lower the camera when crouched or sliding.
+	var want_h := camera_height
+	if _sliding:
+		want_h = camera_height * 0.55
+	elif _crouched:
+		want_h = camera_height * 0.75
+	_cam_h = lerpf(_cam_h, want_h, clampf(8.0 * delta, 0.0, 1.0))
+	var target := global_position + Vector3.UP * _cam_h
 	cam_pivot.global_position = cam_pivot.global_position.lerp(target, clampf(camera_follow_speed * delta, 0.0, 1.0))
 	cam_pivot.rotation_degrees = Vector3(_cam_pitch, _cam_yaw, 0.0)
 
@@ -348,6 +545,42 @@ func _on_traversal_started(kind: StringName, duration: float, _info: Dictionary)
 func _on_traversal_finished(_kind: StringName) -> void:
 	_air_time = 0.0
 	_set_state(&"Move")
+
+
+func _on_hang_started(_info: Dictionary) -> void:
+	velocity = Vector3.ZERO
+	_jumped = false
+	_air_time = 0.0
+	_land_timer = 0.0
+	_windup = 0.0
+	anim_tree.set("parameters/Hang/legs/blend_amount", hang_legs)
+	_set_state(&"Hang")
+
+
+func _on_climb_over_started(duration: float) -> void:
+	var anim_len := anim_player.get_animation(&"ledge_climb").length
+	anim_tree.set("parameters/LedgeClimb/speed/scale", anim_len / duration)
+	_set_state(&"LedgeClimb")
+
+
+func _on_hang_finished(climbed: bool) -> void:
+	_jumped = false
+	if climbed:
+		_air_time = 0.0
+		_set_state(&"Move")
+	else:
+		_air_time = 0.2 # құлау күйіне бірден өтеді (go straight to Fall)
+
+
+func _update_hang_animation(delta: float) -> void:
+	var legs := hang_legs
+	if ledge.get_phase() == LedgeHang.PULL:
+		legs = lerpf(hang_legs, pull_legs, ledge.get_phase_progress())
+	anim_tree.set("parameters/Hang/legs/blend_amount", legs)
+	_set_state(&"LedgeClimb" if ledge.get_phase() == LedgeHang.OVER else &"Hang")
+	# Жылжығанда дене сәл тербеледі. A slight sway while shimmying.
+	_lean = lerpf(_lean, -ledge.get_shimmy_speed() * 0.12, 6.0 * delta)
+	_apply_visual_rotation()
 
 
 ## HUD үшін жылдамдық. (Horizontal speed for the HUD.)
