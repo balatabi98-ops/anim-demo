@@ -42,6 +42,18 @@ func _jump_forward(hold_frames: int) -> void:
 	await _frames(30)
 
 
+## 2.6 м контейнерге жүгіріп секіріп асылу. Jump at the 2.6 m container and grab it.
+func _grab_container() -> void:
+	await _place(Vector3(8, 0.05, -11.8))
+	Input.action_press("move_forward")
+	await _frames(10)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(14)
+	Input.action_release("move_forward")
+
+
 func _run() -> void:
 	lab = load("res://scenes/lab.tscn").instantiate()
 	root.add_child(lab)
@@ -193,10 +205,101 @@ func _run() -> void:
 		var y := player.global_position.y
 		_check(absf(y - c[1]) < 0.15 and player.is_on_floor(), "standing on top (y=%.2f)" % y)
 
-	print("== 2.6 m block: too high")
-	await _place(Vector3(8, 0.05, -12.0))
-	await _jump_forward(5)
-	_check(player.global_position.y < 2.0, "did not climb 2.6 m (y=%.2f)" % player.global_position.y)
+	print("== Ledge hang on the 2.6 m container")
+	var lh: LedgeHang = player.get_node("LedgeHang")
+	await _grab_container()
+	_check(lh.is_active() and lh.get_phase() == LedgeHang.HANG, "grabs the 2.6 m ledge in the air (phase=%s)" % lh.get_phase())
+	await _frames(15)
+	_check(String(playback.get_current_node()) == "Hang", "anim state Hang (%s)" % playback.get_current_node())
+	_check(absf(player.global_position.y - (2.6 - lh.hang_depth)) < 0.05, "hangs below the edge (y=%.2f)" % player.global_position.y)
+	await skel.skeleton_updated
+	var worst := 0.0
+	for i in 2:
+		var hand := skel.find_bone("hand_l" if i == 0 else "hand_r")
+		var wrist := skel.global_transform * skel.get_bone_global_pose(hand).origin
+		worst = maxf(worst, wrist.distance_to(lh.get_hand_target(i)))
+	_check(worst < 0.06, "hand IK puts both hands on the edge (error %.3f m)" % worst)
+
+	print("== Shimmy")
+	var x0 := player.global_position.x
+	Input.action_press("move_right")
+	await _frames(30)
+	_check(player.global_position.x > x0 + 0.3, "shimmies right along the ledge (dx=%.2f)" % (player.global_position.x - x0))
+	await _frames(100)
+	Input.action_release("move_right")
+	_check(lh.is_active() and player.global_position.x < 9.05, "stops at the end of the ledge, keeps hanging (x=%.2f)" % player.global_position.x)
+
+	print("== Let go")
+	Input.action_press("move_back")
+	await _frames(3)
+	Input.action_release("move_back")
+	_check(not lh.is_active(), "lets go when the stick pulls away from the wall")
+	await _frames(45)
+	_check(player.is_on_floor() and player.global_position.y < 0.1, "lands on the ground after letting go (y=%.2f)" % player.global_position.y)
+
+	print("== Climb up from the hang")
+	await _grab_container()
+	await _frames(15)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(20)
+	_check(lh.get_phase() == LedgeHang.PULL or lh.get_phase() == LedgeHang.OVER, "pull-up started (phase=%s)" % lh.get_phase())
+	await _frames(25)
+	_check(String(playback.get_current_node()) == "LedgeClimb", "anim state LedgeClimb (%s)" % playback.get_current_node())
+	await _frames(50)
+	_check(absf(player.global_position.y - 2.6) < 0.1 and player.is_on_floor(), "standing on the 2.6 m container (y=%.2f)" % player.global_position.y)
+
+	print("== Tower: jump from the stairs platform to the 3.2 m ledge")
+	await _place(Vector3(-14, 1.7, -7.0))
+	Input.action_press("move_forward")
+	var grabbed := false
+	var pressed := false
+	for i in 140:
+		await physics_frame
+		if not pressed and player.global_position.z < -8.85:
+			Input.action_press("jump")
+			pressed = true
+		elif pressed:
+			Input.action_release("jump")
+		if lh.is_active():
+			grabbed = true
+			break
+	Input.action_release("move_forward")
+	_check(grabbed, "grabs the tower ledge across the gap")
+	await _frames(20)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(90)
+	_check(absf(player.global_position.y - 3.2) < 0.1 and player.is_on_floor(), "climbed onto the 3.2 m tower (y=%.2f)" % player.global_position.y)
+
+	print("== Roll after running off the 3.2 m tower")
+	# Алдыңғы тесттен кейін кейіпкер мұнараның үстінде тұр. Still on the tower top.
+	Input.action_press("move_forward")
+	var rolled := false
+	var heavy := false
+	for i in 120:
+		await physics_frame
+		var st := String(playback.get_current_node())
+		rolled = rolled or st == "Roll"
+		heavy = heavy or st == "Land"
+		if rolled and player.is_on_floor() and st == "Move":
+			break
+	Input.action_release("move_forward")
+	_check(rolled and not heavy, "rolls instead of a heavy landing (rolled=%s heavy=%s)" % [rolled, heavy])
+	await _frames(20)
+	_check(player.is_on_floor() and player.global_position.y < 0.1, "back on the ground after the roll (y=%.2f)" % player.global_position.y)
+
+	print("== Standing drop from 3.2 m: heavy landing")
+	await _place(Vector3(0, 3.25, 4))
+	heavy = false
+	rolled = false
+	for i in 50:
+		await physics_frame
+		heavy = heavy or String(playback.get_current_node()) == "Land"
+		rolled = rolled or String(playback.get_current_node()) == "Roll"
+	_check(heavy and not rolled, "heavy landing without forward speed")
 
 	print("== Running vault over fence")
 	await _place(Vector3(2, 0.05, -18.5))
@@ -222,6 +325,55 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	await _frames(30)
 	_check(player.global_position.y > 1.5, "walked up the stairs (y=%.2f)" % player.global_position.y)
+
+	print("== Crouch under the 1.3 m barrier")
+	var cap: CapsuleShape3D = (player.get_node("CollisionShape3D") as CollisionShape3D).shape
+	await _place(Vector3(8, 0.05, 2.0))
+	Input.action_press("move_forward")
+	await _frames(60)
+	_check(player.global_position.z > 0.2, "standing: blocked by the barrier (z=%.2f)" % player.global_position.z)
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(10)
+	_check(player.state == &"crouch" and absf(cap.height - 1.2) < 0.01, "crouched, low capsule (state=%s h=%.2f)" % [player.state, cap.height])
+	for i in 150:
+		await physics_frame
+		if player.global_position.z < -0.8:
+			break
+	Input.action_release("move_forward")
+	_check(player.global_position.z < -0.8, "crouch-walked under the barrier (z=%.2f)" % player.global_position.z)
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(10)
+	_check(player.state != &"crouch" and absf(cap.height - 1.8) < 0.01, "stands up again (h=%.2f)" % cap.height)
+
+	print("== Slide under the 0.95 m barrier")
+	await _place(Vector3(4, 0.05, 5.0))
+	Input.action_press("move_forward")
+	await _frames(40)
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(6)
+	_check(String(playback.get_current_node()) == "Slide" and cap.height < 0.85, "slides from a run (%s, h=%.2f)" % [playback.get_current_node(), cap.height])
+	var passed := false
+	for i in 150:
+		await physics_frame
+		if player.global_position.z < -0.6:
+			passed = true
+			break
+	_check(passed, "slid under the 0.95 m barrier (z=%.2f)" % player.global_position.z)
+	await _frames(60)
+	Input.action_release("move_forward")
+	await _frames(20)
+	if player.state == &"crouch":
+		Input.action_press("crouch")
+		await _frames(2)
+		Input.action_release("crouch")
+		await _frames(10)
+	_check(absf(cap.height - 1.8) < 0.01 and String(playback.get_current_node()) == "Move", "back on its feet after the slide (%s)" % playback.get_current_node())
 
 	print("== Fixed touch joystick")
 	await _place(Vector3(0, 0.05, 2))
@@ -250,6 +402,16 @@ func _run() -> void:
 	touch._input(release)
 	_check(not Input.is_action_pressed("move_forward") and not Input.is_action_pressed("sprint"), "release clears movement")
 	await _frames(40)
+	var cpress := InputEventScreenTouch.new()
+	cpress.index = 1
+	cpress.pressed = true
+	cpress.position = touch.call("_crouch_center")
+	touch._input(cpress)
+	_check(Input.is_action_pressed("crouch"), "touch crouch button presses crouch")
+	cpress.pressed = false
+	touch._input(cpress)
+	await _frames(10)
+	_check(not Input.is_action_pressed("crouch") and player.state == &"crouch", "crouch button toggles crouch (%s)" % player.state)
 
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)

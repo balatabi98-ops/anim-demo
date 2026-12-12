@@ -28,7 +28,7 @@ func _process(_delta: float) -> void:
 		return
 	var names := {
 		"move": "Қозғалыс", "jump": "Секіру", "jumpstand": "Тұрып секіру", "fall": "Құлау",
-		"land": "Ауыр қону", "landsoft": "Жеңіл қону",
+		"land": "Ауыр қону", "landsoft": "Жеңіл қону", "hang": "Жиекке асылу", "ledgeclimb": "Жиектен шығу", "roll": "Домалау", "crouch": "Отыру", "slide": "Сырғу", "slideexit": "Сырғудан тұру",
 		"vault": "Секіріп өту (vault)", "mantle": "Үстіне шығу (mantle)",
 	}
 	var text := "Күй: %s\nЖылдамдық: %.1f м/с" % [names.get(String(_player.state), String(_player.state)), _player.get_speed()]
@@ -36,5 +36,5 @@ func _process(_delta: float) -> void:
 	if not info.is_empty():
 		var depth: float = info.get("depth", -1.0)
 		text += "\nСоңғы кедергі: биіктігі %.2f м, қалыңдығы %s" % [info.get("height", 0.0), ("%.1f м" % depth) if depth > 0.0 else "ұзын"]
-	text += "\n\nWASD / джойстик: жүру   Shift: баяу жүру   Ctrl / джойстикті сақинадан әрі тарту: sprint\nSpace / батырма: секіру, кедергі алдында өту\nТышқанның оң батырмасы / экранды сүйреу: камера"
+	text += "\n\nWASD / джойстик: жүру   Shift: баяу жүру   Ctrl / джойстикті сақинадан әрі тарту: sprint\nSpace / ▲ батырма: секіру, кедергі алдында өту, жиекке асылу\nC / ▼ батырма: отыру, жүгіріп келе жатып басса сырғу\nАсылып тұрғанда: ▲ үстіне шығу, оңға-солға жылжу, артқа тарту немесе ▼ түсу\nТышқанның оң батырмасы / экранды сүйреу: камера"
 	_label.text = text

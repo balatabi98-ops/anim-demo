@@ -78,6 +78,14 @@ func _build_player() -> void:
 	tv.set("mantle_reach_time", 0.25)
 	tv.set("mantle_over_time", 0.72)
 
+	# Жиекке асылу (addons/ledge_hang). Қаңқаны player.gd береді.
+	# Ledge hang addon; player.gd hands it the skeleton for hand IK.
+	var lh := Node.new()
+	lh.name = "LedgeHang"
+	lh.set_script(load("res://addons/ledge_hang/ledge_hang.gd"))
+	root.add_child(lh)
+	_own(lh, root)
+
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.45
@@ -119,6 +127,21 @@ func _timed(anim: StringName) -> AnimationNodeBlendTree:
 	return bt
 
 
+## Асылу позасы: тұру позасы аздап құлау позасымен араласқан (тізе сәл бүгілген).
+## Қолдарды LedgeHang IK арқылы жиекке қояды. Тізе: parameters/Hang/legs/blend_amount.
+## Hang pose: idle legs mixed with a little of the fall pose; LedgeHang IK puts the
+## hands on the edge.
+func _hang() -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"stand", _anim_node(&"idle"), Vector2(0, 0))
+	bt.add_node(&"air", _anim_node(&"fall"), Vector2(0, 150))
+	bt.add_node(&"legs", AnimationNodeBlend2.new(), Vector2(250, 50))
+	bt.connect_node(&"legs", 0, &"stand")
+	bt.connect_node(&"legs", 1, &"air")
+	bt.connect_node(&"output", 0, &"legs")
+	return bt
+
+
 ## Жүгіріп секіру: адым-секіру (jump_run) мен тізені көтеру (jump) араласады.
 ## Үлесі: parameters/Jump/tuck/blend_amount (player.gd: running_jump_tuck).
 ## Running jump: the stride leap mixed with a little of the knee-tuck jump.
@@ -154,6 +177,7 @@ func _soft_land() -> AnimationNodeBlendTree:
 const WALK_NATURAL := 0.96
 const RUN_NATURAL := 5.8
 const SPRINT_NATURAL := 7.3
+const CROUCH_NATURAL := 0.56
 
 
 func _locomotion() -> AnimationNodeBlendTree:
@@ -164,12 +188,23 @@ func _locomotion() -> AnimationNodeBlendTree:
 	space.add_blend_point(_anim_node(&"walk"), WALK_NATURAL, -1, &"walk")
 	space.add_blend_point(_anim_node(&"run"), RUN_NATURAL, -1, &"run")
 	space.add_blend_point(_anim_node(&"sprint"), SPRINT_NATURAL, -1, &"sprint")
+	# Отырып жүру: crouch_idle -> crouch_walk. Crouch locomotion.
+	var crouch := AnimationNodeBlendSpace1D.new()
+	crouch.min_space = 0.0
+	crouch.max_space = 2.0
+	crouch.add_blend_point(_anim_node(&"crouch_idle"), 0.0, -1, &"crouch_idle")
+	crouch.add_blend_point(_anim_node(&"crouch_walk"), CROUCH_NATURAL, -1, &"crouch_walk")
 	var bt := AnimationNodeBlendTree.new()
 	bt.add_node(&"locomotion", space, Vector2(0, 0))
-	# Табиғи жылдамдықтан тез жүгірсе, анимацияны да тездетеміз (аяқ сырғымасын).
+	bt.add_node(&"crouch", crouch, Vector2(0, 150))
+	# Тұру мен отыру арасы (0..1, player.gd тегіс өзгертеді). Stand <-> crouch mix.
+	bt.add_node(&"stance", AnimationNodeBlend2.new(), Vector2(200, 50))
+	bt.connect_node(&"stance", 0, &"locomotion")
+	bt.connect_node(&"stance", 1, &"crouch")
+	# Табиғи жылдамдықтан тез жүрсе, анимацияны да тездетеміз (аяқ сырғымасын).
 	# Speeds the cycle up past its natural speed so feet do not slide.
-	bt.add_node(&"pace", AnimationNodeTimeScale.new(), Vector2(250, 0))
-	bt.connect_node(&"pace", 0, &"locomotion")
+	bt.add_node(&"pace", AnimationNodeTimeScale.new(), Vector2(400, 50))
+	bt.connect_node(&"pace", 0, &"stance")
 	bt.connect_node(&"output", 0, &"pace")
 	return bt
 
@@ -184,12 +219,17 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_node(&"LandSoft", _soft_land(), Vector2(750, 240))
 	sm.add_node(&"Vault", _timed(&"vault"), Vector2(300, 300))
 	sm.add_node(&"Mantle", _timed(&"mantle"), Vector2(100, 300))
+	sm.add_node(&"Hang", _hang(), Vector2(100, 450))
+	sm.add_node(&"LedgeClimb", _timed(&"ledge_climb"), Vector2(300, 450))
+	sm.add_node(&"Roll", _timed(&"roll_land"), Vector2(750, 360))
+	sm.add_node(&"Slide", _anim_node(&"slide"), Vector2(550, 480))
+	sm.add_node(&"SlideExit", _anim_node(&"slide_exit"), Vector2(750, 480))
 
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
 	# JumpStand blends into the crouch over exactly the wind-up time.
@@ -197,7 +237,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	# Fades into Fall stay short: travel() waits for a running fade and landings must not lag.
 	var xfade := {
 		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
-		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15,
+		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
 	}
 	for a in states:
 		for b in states:
@@ -214,8 +254,10 @@ func _state_machine() -> AnimationNodeStateMachine:
 			if a in [&"Jump", &"JumpStand", &"Fall"] and b == &"Move":
 				# Жерге 0.1 с қалғанда аяқ жүгіру позасына түседі. Legs reach down before contact.
 				tr.xfade_time = 0.1
-			if (a == &"Vault" or a == &"Mantle") and b == &"Move":
+			if a in [&"Vault", &"Mantle", &"LedgeClimb", &"Roll", &"Slide"] and b == &"Move":
 				tr.xfade_time = 0.3
+			if a == &"SlideExit" and b == &"Move":
+				tr.xfade_time = 0.15
 			sm.add_transition(a, b, tr)
 	return sm
 
@@ -351,15 +393,18 @@ func _build_lab() -> void:
 	_loading_dock("Mantle_1", Vector3(-4, 0, -14.5), Vector3(2.6, 1.2, 3.0), "1.2 м\nбетон платформа")
 	_capped_wall("Mantle_2", Vector3(0, 0, -14.5), Vector3(2.6, 1.6, 3.0), "brick", "1.6 м")
 	_container("Mantle_3", Vector3(4, 0, -14.5), Vector3(2.6, 2.0, 3.0), "corrugated", "2.0 м")
-	_container("Mantle_4", Vector3(8, 0, -14.5), Vector3(2.6, 2.6, 3.0), "rusty_green", "2.6 м\n(келесі жүйе: жиекке асылу)")
+	_container("Mantle_4", Vector3(8, 0, -14.5), Vector3(2.6, 2.6, 3.0), "rusty_green", "2.6 м\nжиекке асылу")
 
 	# Ұзын ағаш қоршау: жүгіріп келіп секіріп өту. Long wooden fence for running vaults.
 	_wood_fence("Fence", Vector3(0, 0, -23), 18.0, 0.9, 0.25)
 	# Биік кірпіш қабырға. Tall brick wall.
 	_capped_wall("Wall", Vector3(13, 0, -12), Vector3(0.5, 4.0, 14), "brick", "Қабырға 4 м")
 	_stairs(Vector3(-14, 0, -3), 8, 0.2, 0.35, 2.4)
+	# Астынан өтетін тосқауылдар. Low barriers: crouch or slide under.
+	_slide_bar("SlideBar_0", Vector3(4, 0, 0), 2.4, 0.95, 0.25, "0.95 м\nтек сырғып өтеді")
+	_slide_bar("SlideBar_1", Vector3(8, 0, 0), 2.4, 1.3, 0.25, "1.3 м\nотырып немесе сырғып өт")
 	_capped_wall("StairsTop", Vector3(-14, 0, -7.6), Vector3(2.4, 1.6, 3.0), "concrete", "")
-	_capped_wall("LedgeTower", Vector3(-14, 0, -11.6), Vector3(2.4, 3.2, 2.0), "concrete", "3.2 м")
+	_capped_wall("LedgeTower", Vector3(-14, 0, -11.6), Vector3(2.4, 3.2, 2.0), "concrete", "3.2 м\nбаспалдақтан секіріп асыл")
 
 	_props()
 
@@ -487,6 +532,31 @@ func _cylinder(parent: Node3D, node_name: String, pos: Vector3, radius: float, l
 		mi.rotation_degrees.z = 90.0
 	mi.material_override = _mats["steel"]
 	_add(parent, mi)
+
+
+## Астынан өтетін аласа тосқауыл: тұрып өтпейді, отырып немесе сырғып өтеді.
+## Low barrier: blocked standing, passable crouched or sliding.
+func _slide_bar(body_name: String, base: Vector3, width: float, bottom: float, thick: float, label: String) -> void:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.position = base
+	_add(_geo, body)
+	var top := bottom + thick
+	var parts := [
+		["Bar", Vector3(0, bottom + thick * 0.5, 0), Vector3(width, thick, 0.2), "yellow"],
+		["PostL", Vector3(-width * 0.5 - 0.06, top * 0.5, 0), Vector3(0.12, top, 0.12), "steel"],
+		["PostR", Vector3(width * 0.5 + 0.06, top * 0.5, 0), Vector3(0.12, top, 0.12), "steel"],
+	]
+	for part: Array in parts:
+		var cs := CollisionShape3D.new()
+		cs.name = "Collision" + String(part[0])
+		var shape := BoxShape3D.new()
+		shape.size = part[2]
+		cs.shape = shape
+		cs.position = part[1]
+		_add(body, cs)
+		_box_mesh(body, part[0], part[1], part[2], part[3])
+	_label(body, label, Vector3(0, top + 0.45, 0))
 
 
 ## Ағаш платформа: тақтай беті, бүйірінде тіректер. Wooden deck platform.

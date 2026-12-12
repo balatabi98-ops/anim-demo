@@ -72,6 +72,16 @@ const COMPOSITES := {
 	# jump_run = running leap: the sprint flight phase (rear leg back, lead leg forward)
 	# slowed down, the lead leg slowly reaching down for the landing.
 	"jump_run": [["sprint", 0.13, 0.23, 0.2], ["sprint", 0.23, 0.28, 0.6]],
+	# ledge_climb: асылып тұрып тартылған соң жиектен асу (ClimbUp_1m-ның қол жиекте тұрған жерінен).
+	# ledge_climb = moving over the edge after the pull-up (ClimbUp_1m from hands-on-ledge).
+	"ledge_climb": [["mantle", 0.1, 0.667]],
+	# roll_land: биіктен жүгіріп қонғанда домалау. Roll клипінің алғашқы сүңгу бөлігі
+	# алынып тасталды: қол жерге тиген сәттен басталады.
+	# roll_land = landing roll: the dive at the start of Roll is cut, it starts as the hands reach the ground.
+	"roll_land": [["roll", 0.45, 1.47]],
+	# slide: жүгіріп келіп жерге түсу (Slide_Start) + жерде сырғу (Slide_Loop бөлігі).
+	# slide = drop into the slide from a run, then the lying slide pose.
+	"slide": [["slide_start", 0.0, 0.83], ["slide_loop", 0.0, 1.2]],
 }
 const BAKE_FPS := 30.0
 

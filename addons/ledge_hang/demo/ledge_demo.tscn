@@ -1,0 +1,155 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ledge_hang/demo/demo_character.gd" id="1_1jhdf"]
+[ext_resource type="Script" path="res://addons/ledge_hang/ledge_hang.gd" id="2_5k86y"]
+
+[sub_resource type="Environment" id="Environment_ouukd"]
+background_mode = 1
+background_color = Color(0.55, 0.65, 0.75, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.62, 0.66, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sncqn"]
+albedo_color = Color(0.45, 0.46, 0.48, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7kv27"]
+size = Vector3(30, 1, 30)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3i7je"]
+size = Vector3(30, 1, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vfhws"]
+albedo_color = Color(0.55, 0.66, 0.78, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_i35gw"]
+size = Vector3(6, 2.4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gb4tv"]
+size = Vector3(6, 2.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tqa5y"]
+albedo_color = Color(0.86, 0.55, 0.24, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hbkjr"]
+size = Vector3(2, 1, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o83o7"]
+size = Vector3(2, 1, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dqygy"]
+albedo_color = Color(0.55, 0.66, 0.78, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iobqc"]
+size = Vector3(2, 3.2, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_alddp"]
+size = Vector3(2, 3.2, 2)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_jqcks"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_sj8di"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_wusrp"]
+size = Vector3(0.2, 0.1, 0.3)
+
+[sub_resource type="SphereMesh" id="SphereMesh_d4v7k"]
+radius = 0.06
+height = 0.12
+
+[sub_resource type="SphereMesh" id="SphereMesh_irip0"]
+radius = 0.06
+height = 0.12
+
+[node name="LedgeDemo" type="Node3D" unique_id=455668922]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1687508548]
+environment = SubResource("Environment_ouukd")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=999097679]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1112841802]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=1990829781]
+material_override = SubResource("StandardMaterial3D_sncqn")
+mesh = SubResource("BoxMesh_7kv27")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=378274290]
+shape = SubResource("BoxShape3D_3i7je")
+
+[node name="LongWall" type="StaticBody3D" parent="." unique_id=410985433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1.2, -5)
+
+[node name="Mesh" type="MeshInstance3D" parent="LongWall" unique_id=2135292914]
+material_override = SubResource("StandardMaterial3D_vfhws")
+mesh = SubResource("BoxMesh_i35gw")
+
+[node name="Collision" type="CollisionShape3D" parent="LongWall" unique_id=176947904]
+shape = SubResource("BoxShape3D_gb4tv")
+
+[node name="Step" type="StaticBody3D" parent="." unique_id=1245745650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, -3.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Step" unique_id=410152923]
+material_override = SubResource("StandardMaterial3D_tqa5y")
+mesh = SubResource("BoxMesh_hbkjr")
+
+[node name="Collision" type="CollisionShape3D" parent="Step" unique_id=1427064108]
+shape = SubResource("BoxShape3D_o83o7")
+
+[node name="Tower" type="StaticBody3D" parent="." unique_id=858665307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.6, -5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Tower" unique_id=2017263558]
+material_override = SubResource("StandardMaterial3D_dqygy")
+mesh = SubResource("BoxMesh_iobqc")
+
+[node name="Collision" type="CollisionShape3D" parent="Tower" unique_id=1735048767]
+shape = SubResource("BoxShape3D_alddp")
+
+[node name="DemoCharacter" type="CharacterBody3D" parent="." unique_id=2041305346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 1)
+script = ExtResource("1_1jhdf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DemoCharacter" unique_id=1192052463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_jqcks")
+
+[node name="Capsule" type="MeshInstance3D" parent="DemoCharacter" unique_id=230642077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_sj8di")
+
+[node name="Nose" type="MeshInstance3D" parent="DemoCharacter" unique_id=1330872557]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.3)
+mesh = SubResource("BoxMesh_wusrp")
+
+[node name="HandL" type="MeshInstance3D" parent="DemoCharacter" unique_id=909861465]
+mesh = SubResource("SphereMesh_d4v7k")
+
+[node name="HandR" type="MeshInstance3D" parent="DemoCharacter" unique_id=1840046370]
+mesh = SubResource("SphereMesh_irip0")
+
+[node name="LedgeHang" type="Node" parent="DemoCharacter" unique_id=1286677346]
+script = ExtResource("2_5k86y")
+left_arm = PackedStringArray("upperarm_l", "lowerarm_l", "hand_l")
+right_arm = PackedStringArray("upperarm_r", "lowerarm_r", "hand_r")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=233268193]
+transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 5, 8)
+current = true
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=540801644]
+
+[node name="Help" type="Label" parent="UI" unique_id=841735137]
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 12.0
+offset_bottom = 10.0
+text = "Arrows: move / shimmy   Space/Enter: jump, climb up   Down: let go
+Көрсеткілер: жүру / жиекпен жылжу   Space/Enter: секіру, үстіне шығу   Төмен: жиекті жіберу"
