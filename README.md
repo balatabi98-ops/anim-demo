@@ -19,7 +19,7 @@ A [Bala Kod](#қазақша) project. Code is MIT, all animations and models ar
 
 ## More free packages
 
-Each folder in `packages/` is a complete, separate project with its own README, license and tests. Copy the folder you need, or download its zip from the Releases page.
+Each folder in `packages/` is a complete, separate project with its own README, license and tests. Copy the folder you need into your own project.
 
 | Folder | What | Works in | License |
 |---|---|---|---|
