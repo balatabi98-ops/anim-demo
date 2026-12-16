@@ -1,68 +1,38 @@
-# Anim Demo – Анимация зертханасы (3-кезең)
+# Bala Kod Animation Library
 
-LocoDev стиліндегі Godot 4 анимация зертханасы. Мақсат: ойынға арналған анимация жүйелерін жасап, оларды бөлек addon ретінде Godot әзірлеушілеріне ұсыну.
+Free, open game animations that work in any engine, plus ready-made movement systems for Godot 4.
+A [Bala Kod](#қазақша) project. Code is MIT, all animations and models are CC0 (public domain).
 
-## Ашу және ойнау
-1. Godot 4.7 (немесе жаңасы) ашыңыз, `project.godot` файлын импорттаңыз. Алғашқы ашылуда Godot модельдер мен текстураларды импорттайды, телефонда бұл бірнеше минутқа созылуы мүмкін.
-2. Play (F5) басыңыз: `scenes/lab.tscn` ашылады.
+**Work in progress:** the library keeps growing. More human moves and **animal animations** are on the way.
 
-**Телефонда:**
-- Сол төменгі бұрыштағы джойстик бір орында тұрады, саусақтың артынан жылжымайды. Тұтқаны аз қисаңыз кейіпкер жүреді, толық қисаңыз жүгіреді. Саусақты сақинадан әрі тартсаңыз, sprint қосылады (жасыл сақина шығады).
-- Экранның қалған жерін сүйресеңіз, камера бұрылады.
-- Оң төменгі ▲ дөңгелек – секіру. Кедергі алдында бассаңыз, кейіпкер кедергіден өтеді. Қол жететін биік жиекке қарап секірсеңіз, жиекке асылады.
-- Оның сол жағындағы ▼ дөңгелек – отыру (қайта басса тұрады). Жүгіріп келе жатып бассаңыз, кейіпкер сырғиды. Отырғанда батырма жасыл болады.
-- Асылып тұрғанда: ▲ – үстіне шығу, джойстикті оңға-солға – жиекпен жылжу, джойстикті артқа тарту немесе ▼ – жерге түсу.
+## What's inside
 
-**Компьютерде:** WASD – жүру, Shift – баяу жүру, Ctrl – sprint, Space – секіру/өту/үстіне шығу, C – отыру/сырғу/жиекті жіберу, тышқанның оң батырмасы – камера, F1 – мәлімет жолағын жасыру.
-
-## Не бар
-- `scenes/lab.tscn` – шынайы көрінетін алаң (бетон еден, кірпіш қабырғалар, бетон жол тосқауылы, металл қоршау, ағаш жәшіктер, ағаш платформа, бетон тиеу алаңы, контейнерлер, бетон баспалдақ, бөшкелер). Кедергілер:
-  - vault үшін 0.45–1.5 м; mantle үшін 0.8–2.0 м;
-  - 2.6 м контейнер – жиекке асылу және жиекпен жылжу;
-  - 3.2 м мұнара – баспалдақтың үстінен саңылау арқылы секіріп асылып, үстіне шығуға болады; одан жүгіріп секірсе, кейіпкер домалап қонады;
-  - астынан өтетін екі тосқауыл: 1.3 м (отырып немесе сырғып өтеді), 0.95 м (тек сырғып өтеді);
-  - ұзын ағаш қоршау 0.9 м, 4 м қабырға.
-- `scenes/player.tscn` – кейіпкер: Quaternius UAL манекені (ақ дене, жасыл буындар). AnimationTree құрамы: тұру → жүру → жүгіру → sprint араласуы, отыру → отырып жүру, жүгіріп секіру, тұрып секіру, құлау, жеңіл қону, ауыр қону, домалау, сырғу, vault, mantle, жиекке асылу, жиектен шығу. Күйлер арасында ауысу тегіс (ease-in-out қисығы). Бұрылғанда дене сәл еңкейеді.
-- `characters/ual/` – манекен моделі (`UAL2_Standard.glb`), анимация кітапханасы (`ual_anims.res`, 32 анимация), материалдар.
-- `assets/environment/` – Poly Haven текстуралары мен модельдері (CC0).
-- `addons/traversal_vault/` – кедергіден секіріп өту және үстіне шығу жүйесі (өз README-і мен демосы бар).
-- `addons/ledge_hang/` – жиекке асылу, жиекпен жылжу, үстіне шығу; қолдар жиекке TwoBoneIK3D арқылы қойылады (өз README-і мен демосы бар).
-- `third_party/quaternius_ual1/` – UAL 1 бастапқы файлы, тек анимацияны қайта жасау үшін керек. Godot бұл папканы импорттамайды.
-- `tests/run_checks.gd` – автоматты тексеру: `godot --headless --path . -s res://tests/run_checks.gd`
-- `tools/` – анимация кітапханасын, сахналарды және демоны қайта жасайтын скрипттер.
-
-## Анимациялар
-Барлық анимация Quaternius Universal Animation Library 1 және 2 пакеттерінен алынған (CC0). UAL 1 мен UAL 2 қаңқасының rest позасы бірдей, тек сүйек аттары басқа. Сондықтан `tools/build_character.gd` UAL 1 анимацияларын UAL 2 манекеніне тек сүйек атын ауыстырып көшіреді, анимация сапасы өзгермейді.
-
-| Күй | Анимация | Дерек көзі |
+| Folder | What | Works in |
 |---|---|---|
-| idle / walk / run / sprint | Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Sprint_Loop | UAL 1 |
-| жүгіріп секіру | Sprint_Loop-тың ұшу сәті созылған (адым-секіру) + аздап Jump_Start | UAL 1 |
-| тұрып секіру | NinjaJump_Start: алдымен 0.1 с шоқию, сосын итерілу | UAL 2 |
-| fall / ауыр қону | Jump_Loop, Jump_Land | UAL 1 |
-| домалау | Roll: басындағы сүңгу кесілген, қол жерге тиген сәттен басталады | UAL 1 |
-| отыру / отырып жүру | Crouch_Idle_Loop, Crouch_Fwd_Loop | UAL 1 |
-| сырғу | Slide_Start + Slide_Loop, тұру: Slide_Exit | UAL 2 |
-| жиекке асылу | Idle мен Jump_Loop араласқан поза, қолдар IK арқылы жиекте | UAL 1 + IK |
-| жиектен шығу | ClimbUp_1m_RM (қол жиекте тұрған жерінен) | UAL 2 |
-| жеңіл қону | NinjaJump_Land тұру позасымен араласқан (тізе аздап бүгіледі) | UAL 2 |
-| vault | NinjaJump_Start (секіру) + NinjaJump_Land (қону) біріктірілген | UAL 2 |
-| mantle | ClimbUp_1m_RM | UAL 2 |
-| Қор (келесі жүйелерге) | push, hit, death, get_up, т.б. | UAL 1 + 2 |
+| [`library/`](library/README.md) | The animation library: rigged model + clips in **GLB, FBX and BVH** | Blender, Unity, Unreal, Godot, three.js, Babylon.js, Maya, MotionBuilder, Cascadeur ... |
+| [`library/humans/ual_mannequin/`](library/humans/ual_mannequin/CLIPS.md) | Human mannequin, 65 bones, **97 clips** (locomotion, jumps, vault, mantle, ledge climb, slide, roll, crouch, combat, interactions) | all of the above |
+| `library/animals/` | Animal sets (coming next) | |
+| [`addons/traversal_vault/`](addons/traversal_vault/README.md) | Vault and mantle system for `CharacterBody3D` | Godot 4 |
+| [`addons/ledge_hang/`](addons/ledge_hang/README.md) | Ledge grab, shimmy, climb-up with hand IK | Godot 4.6+ |
+| `scenes/lab.tscn` | Playable test arena that uses all of the above | Godot 4.7 |
 
-Аяқ жерде сырғымауы үшін жылдамдықтар анимацияның табиғи жылдамдығына жақын таңдалды: жүру 1.1 м/с, жүгіру 5.5 м/с, sprint 7.0 м/с.
+## Quick start
 
-## Қозғалыс сезімі
-- Тоқтау шамамен 0.2 с ішінде болады, кейіпкер сырғанап тоқтамайды (`deceleration` = 30).
-- 180° бұрылу шамамен 0.17 с алады (`turn_speed` = 18).
-- Кейіпкер джойстик бағытына қарайды. Қабырғаға тіреліп тұрса да, оған тура қарап тұра алады.
-- Секіру биіктігі шамамен 0.55 м, ауада 0.5 с болады. Тұрып секіргенде алдымен шоқиып алады, ал жүгіріп секіргенде бірден ұшады.
-- Жерге тиюге 0.1 с қалғанда аяқ төмен созылады (жерге дейінгі уақыт болжанады). Шағын секіруден кейін тізе аздап қана бүгіледі. Шамамен 2 м-ден биік жерден құласа, ауыр қону ойнайды.
-- Шамамен 2 м-ден биік жерден жүгіріп келіп қонса, ауыр қонудың орнына домалайды.
-- Сырғу екпінмен жүреді, үйкеліс біртіндеп баяулатады. Тосқауылдың астында тоқтап қалмайды, шыққанша сырғи береді. Үстінде орын болмаса, тұрмай отырып қалады.
-- Барлық сан `scripts/player.gd` ішінде export ретінде берілген, оларды Inspector арқылы өзгертуге болады.
+- **Any engine:** download `library/humans/ual_mannequin/BalaKod_Human_UAL.glb` (or `.fbx`) and import it. Every clip is a separate animation. See [library/README.md](library/README.md) for Unity, Unreal, Blender and Godot steps.
+- **Godot lab:** open `project.godot` in Godot 4.7+, press F5. Details (in Kazakh) are in [GODOT_LAB.md](GODOT_LAB.md).
 
-Қайта жасау тәртібі: `tools/build_character.gd`, одан кейін `tools/build_scenes.gd`, `tools/build_addon_demo.gd`, `tools/build_ledge_demo.gd`, ең соңында `tests/run_checks.gd`.
+## Licenses
 
-## Лицензиялар
-Толық тізім `CREDITS.md` файлында. Барлық сыртқы ассет CC0 лицензиясымен келеді: ойында да, сатылатын өнімде де қолдануға болады.
+- Code (`addons/`, `scripts/`, `tools/`, `library/tools/`, `tests/`): MIT, see [LICENSE](LICENSE).
+- Animations, models, textures: CC0 1.0, by Quaternius and Poly Haven artists, edited and combined by Bala Kod. Full list in [CREDITS.md](CREDITS.md). You can use them in free and paid games, no credit required.
+
+## Қазақша
+
+**Bala Kod анимация кітапханасы.** Кез келген ойын қозғалтқышында ашылатын тегін, ашық анимациялар және Godot 4-ке арналған дайын қозғалыс жүйелері.
+
+- `library/` ішінде кейіпкер моделі мен 97 анимация бар: **GLB, FBX және BVH** пішімдерінде. Оларды Blender, Unity, Unreal, Godot, three.js және басқа бағдарламалар ашады.
+- `addons/` ішінде Godot 4-ке арналған екі жүйе бар: кедергіден секіріп өту (vault, mantle) және жиекке асылу.
+- Кітапхана әлі толып жатыр: адам қимылдары көбейеді, **жануарлардың анимациялары** да қосылады.
+- Код MIT лицензиясымен, анимациялар мен модельдер CC0 (қоғамдық игілік): тегін ойында да, сатылатын ойында да қолдана беріңіз.
+- Жаңа анимация қосу жолы: [library/CONTRIBUTING.md](library/CONTRIBUTING.md).
+- Godot зертханасының толық сипаттамасы: [GODOT_LAB.md](GODOT_LAB.md).

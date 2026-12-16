@@ -21,3 +21,6 @@ All third-party assets are CC0 1.0: free for commercial use, modification and re
 | Model: `Barrel_01` | Jorge Camacho |
 
 Not used on purpose: Epic Games / Fab "Game Animation Sample" (its license allows use only in Unreal Engine projects).
+
+## Animation library (`library/`)
+`library/humans/ual_mannequin/` (GLB, FBX, BVH) is built from the two Quaternius files above by `library/tools/build.mjs`: all original clips keep their names, `BK_` clips are Bala Kod edits (trimmed, held in place or joined). Same license: CC0 1.0.

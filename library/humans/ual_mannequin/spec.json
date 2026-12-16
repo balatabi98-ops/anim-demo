@@ -1,0 +1,192 @@
+{
+  "name": "BalaKod_Human_UAL",
+  "title": "Human mannequin (Quaternius UAL rig)",
+  "category": "humans",
+  "fps": 30,
+  "base": "characters/ual/UAL2_Standard.glb",
+  "sources": {
+    "ual2": {
+      "file": "characters/ual/UAL2_Standard.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/universal-animation-library-2",
+      "bone_map": null
+    },
+    "ual1": {
+      "file": "third_party/quaternius_ual1/AnimationLibrary_Godot_Standard.glb",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "url": "https://opengameart.org/content/universal-animation-library",
+      "bone_map": {
+        "root": "root",
+        "DEF-hips": "pelvis",
+        "DEF-spine.001": "spine_01",
+        "DEF-spine.002": "spine_02",
+        "DEF-spine.003": "spine_03",
+        "DEF-neck": "neck_01",
+        "DEF-head": "Head",
+        "DEF-shoulder.L": "clavicle_l",
+        "DEF-upper_arm.L": "upperarm_l",
+        "DEF-forearm.L": "lowerarm_l",
+        "DEF-hand.L": "hand_l",
+        "DEF-f_index.01.L": "index_01_l",
+        "DEF-f_index.02.L": "index_02_l",
+        "DEF-f_index.03.L": "index_03_l",
+        "DEF-f_middle.01.L": "middle_01_l",
+        "DEF-f_middle.02.L": "middle_02_l",
+        "DEF-f_middle.03.L": "middle_03_l",
+        "DEF-f_pinky.01.L": "pinky_01_l",
+        "DEF-f_pinky.02.L": "pinky_02_l",
+        "DEF-f_pinky.03.L": "pinky_03_l",
+        "DEF-f_ring.01.L": "ring_01_l",
+        "DEF-f_ring.02.L": "ring_02_l",
+        "DEF-f_ring.03.L": "ring_03_l",
+        "DEF-thumb.01.L": "thumb_01_l",
+        "DEF-thumb.02.L": "thumb_02_l",
+        "DEF-thumb.03.L": "thumb_03_l",
+        "DEF-shoulder.R": "clavicle_r",
+        "DEF-upper_arm.R": "upperarm_r",
+        "DEF-forearm.R": "lowerarm_r",
+        "DEF-hand.R": "hand_r",
+        "DEF-f_index.01.R": "index_01_r",
+        "DEF-f_index.02.R": "index_02_r",
+        "DEF-f_index.03.R": "index_03_r",
+        "DEF-f_middle.01.R": "middle_01_r",
+        "DEF-f_middle.02.R": "middle_02_r",
+        "DEF-f_middle.03.R": "middle_03_r",
+        "DEF-f_pinky.01.R": "pinky_01_r",
+        "DEF-f_pinky.02.R": "pinky_02_r",
+        "DEF-f_pinky.03.R": "pinky_03_r",
+        "DEF-f_ring.01.R": "ring_01_r",
+        "DEF-f_ring.02.R": "ring_02_r",
+        "DEF-f_ring.03.R": "ring_03_r",
+        "DEF-thumb.01.R": "thumb_01_r",
+        "DEF-thumb.02.R": "thumb_02_r",
+        "DEF-thumb.03.R": "thumb_03_r",
+        "DEF-thigh.L": "thigh_l",
+        "DEF-shin.L": "calf_l",
+        "DEF-foot.L": "foot_l",
+        "DEF-toe.L": "ball_l",
+        "DEF-thigh.R": "thigh_r",
+        "DEF-shin.R": "calf_r",
+        "DEF-foot.R": "foot_r",
+        "DEF-toe.R": "ball_r"
+      }
+    }
+  },
+  "import_all": [
+    "ual2",
+    "ual1"
+  ],
+  "clips": {
+    "BK_Jump": {
+      "source": "ual1",
+      "anim": "Jump_Start",
+      "trim": [
+        0.07,
+        1.33
+      ],
+      "note": "Jump_Start with the crouch trimmed, physics can launch at once"
+    },
+    "BK_Land": {
+      "source": "ual1",
+      "anim": "Jump_Land",
+      "trim": [
+        0.06,
+        1.27
+      ],
+      "note": "Jump_Land starting right at the impact"
+    },
+    "BK_Mantle_InPlace": {
+      "source": "ual2",
+      "anim": "ClimbUp_1m_RM",
+      "in_place": true,
+      "note": "ClimbUp_1m with the root bone held in place (the character controller moves the body)"
+    }
+  },
+  "composites": {
+    "BK_Vault": {
+      "parts": [
+        [
+          "NinjaJump_Start",
+          0.0,
+          0.42
+        ],
+        [
+          "NinjaJump_Land",
+          0.0,
+          0.5
+        ]
+      ],
+      "note": "tuck jump take-off + landing, for vaulting a low obstacle"
+    },
+    "BK_JumpStand": {
+      "parts": [
+        [
+          "NinjaJump_Start",
+          0.02,
+          0.02,
+          0.1
+        ],
+        [
+          "NinjaJump_Start",
+          0.02,
+          0.6
+        ]
+      ],
+      "note": "standing jump: 0.1 s crouch hold, then push-off"
+    },
+    "BK_JumpRun": {
+      "parts": [
+        [
+          "Sprint_Loop",
+          0.13,
+          0.23,
+          0.2
+        ],
+        [
+          "Sprint_Loop",
+          0.23,
+          0.28,
+          0.6
+        ]
+      ],
+      "note": "running leap: sprint flight phase slowed down"
+    },
+    "BK_LedgeClimb": {
+      "parts": [
+        [
+          "BK_Mantle_InPlace",
+          0.1,
+          0.667
+        ]
+      ],
+      "note": "climb over the edge after hanging (hands already on the ledge)"
+    },
+    "BK_RollLand": {
+      "parts": [
+        [
+          "Roll",
+          0.45,
+          1.47
+        ]
+      ],
+      "note": "landing roll from a high drop, starts as the hands touch the ground"
+    },
+    "BK_Slide": {
+      "parts": [
+        [
+          "Slide_Start",
+          0.0,
+          0.83
+        ],
+        [
+          "Slide_Loop",
+          0.0,
+          1.2
+        ]
+      ],
+      "note": "drop into a slide from a run, then the slide pose"
+    }
+  }
+}

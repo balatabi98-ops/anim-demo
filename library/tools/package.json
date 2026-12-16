@@ -1,0 +1,21 @@
+{
+  "name": "bala-kod-animation-library-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Bala Kod animation library (GLB, BVH, clip lists) from spec.json files",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs ../humans/ual_mannequin/spec.json",
+    "fbx": "python3 blender_fbx.py ../humans/ual_mannequin/BalaKod_Human_UAL.glb",
+    "verify": "python3 verify.py ../humans/ual_mannequin",
+    "test:web": "node test_threejs.mjs ../humans/ual_mannequin/BalaKod_Human_UAL.glb ../humans/ual_mannequin/clips.json",
+    "test:gltf": "node validate.mjs ../humans/ual_mannequin/BalaKod_Human_UAL.glb"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.0"
+  },
+  "devDependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "three": "^0.181.0"
+  }
+}

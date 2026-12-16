@@ -1,0 +1,990 @@
+{
+  "set": "BalaKod_Human_UAL",
+  "title": "Human mannequin (Quaternius UAL rig)",
+  "category": "humans",
+  "fps": 30,
+  "units": "metres (GLB/FBX), centimetres (BVH)",
+  "up_axis": "Y (GLB, BVH)",
+  "joints": 65,
+  "clips": [
+    {
+      "name": "A_TPose",
+      "length": 2.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "A_TPose",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "BK_Jump",
+      "length": 1.267,
+      "loop": false,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Jump_Start",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Jump_Start with the crouch trimmed, physics can launch at once"
+    },
+    {
+      "name": "BK_JumpRun",
+      "length": 0.8,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual1",
+      "from": "Sprint_Loop + Sprint_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "running leap: sprint flight phase slowed down"
+    },
+    {
+      "name": "BK_JumpStand",
+      "length": 0.667,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual2",
+      "from": "NinjaJump_Start + NinjaJump_Start",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "standing jump: 0.1 s crouch hold, then push-off"
+    },
+    {
+      "name": "BK_Land",
+      "length": 1.2,
+      "loop": false,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Jump_Land",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Jump_Land starting right at the impact"
+    },
+    {
+      "name": "BK_LedgeClimb",
+      "length": 0.567,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual2",
+      "from": "BK_Mantle_InPlace",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "climb over the edge after hanging (hands already on the ledge)"
+    },
+    {
+      "name": "BK_Mantle_InPlace",
+      "length": 0.667,
+      "loop": false,
+      "kind": "edited",
+      "source": "ual2",
+      "from": "ClimbUp_1m_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "ClimbUp_1m with the root bone held in place (the character controller moves the body)"
+    },
+    {
+      "name": "BK_RollLand",
+      "length": 1.033,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual1",
+      "from": "Roll",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "landing roll from a high drop, starts as the hands touch the ground"
+    },
+    {
+      "name": "BK_Slide",
+      "length": 2.033,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual2",
+      "from": "Slide_Start + Slide_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "drop into a slide from a run, then the slide pose"
+    },
+    {
+      "name": "BK_Vault",
+      "length": 0.933,
+      "loop": false,
+      "kind": "composite",
+      "source": "ual2",
+      "from": "NinjaJump_Start + NinjaJump_Land",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "tuck jump take-off + landing, for vaulting a low obstacle"
+    },
+    {
+      "name": "Chest_Open",
+      "length": 1.367,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Chest_Open",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "ClimbUp_1m_RM",
+      "length": 0.667,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "ClimbUp_1m_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Consume",
+      "length": 1.333,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Consume",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Crouch_Fwd_Loop",
+      "length": 2,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Crouch_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Crouch_Idle_Loop",
+      "length": 2.933,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Crouch_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Dance_Loop",
+      "length": 1,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Dance_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Death01",
+      "length": 2.4,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Death01",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Driving_Loop",
+      "length": 1.667,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Driving_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Farm_Harvest",
+      "length": 2.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Farm_Harvest",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Farm_PlantSeed",
+      "length": 2.767,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Farm_PlantSeed",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Farm_Watering",
+      "length": 3.8,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Farm_Watering",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Fixing_Kneeling",
+      "length": 5.2,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Fixing_Kneeling",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Hit_Chest",
+      "length": 0.333,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Hit_Chest",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Hit_Head",
+      "length": 0.433,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Hit_Head",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Hit_Knockback",
+      "length": 0.833,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Hit_Knockback",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Hit_Knockback_RM",
+      "length": 0.833,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Hit_Knockback_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_FoldArms_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_FoldArms_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Lantern_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_Lantern_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_No_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_No_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Rail_Call",
+      "length": 2.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_Rail_Call",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Rail_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_Rail_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Shield_Break",
+      "length": 1.067,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_Shield_Break",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Shield_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_Shield_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Talking_Loop",
+      "length": 2.933,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Idle_Talking_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_TalkingPhone_Loop",
+      "length": 2.933,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Idle_TalkingPhone_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Idle_Torch_Loop",
+      "length": 1.267,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Idle_Torch_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Interact",
+      "length": 2,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Interact",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Jog_Fwd_Loop",
+      "length": 0.933,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Jog_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Jump_Land",
+      "length": 1.267,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Jump_Land",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Jump_Loop",
+      "length": 2.5,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Jump_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Jump_Start",
+      "length": 1.333,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Jump_Start",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "LayToIdle",
+      "length": 1.533,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "LayToIdle",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Melee_Hook",
+      "length": 0.467,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Melee_Hook",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Melee_Hook_Rec",
+      "length": 0.6,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Melee_Hook_Rec",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "NinjaJump_Idle_Loop",
+      "length": 2,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "NinjaJump_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "NinjaJump_Land",
+      "length": 1.267,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "NinjaJump_Land",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "NinjaJump_Start",
+      "length": 0.967,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "NinjaJump_Start",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "OverhandThrow",
+      "length": 1.333,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "OverhandThrow",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "PickUp_Table",
+      "length": 0.833,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "PickUp_Table",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Aim_Down",
+      "length": 0.167,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Aim_Down",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Aim_Neutral",
+      "length": 0.167,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Aim_Neutral",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Aim_Up",
+      "length": 0.167,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Aim_Up",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Idle_Loop",
+      "length": 1.667,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Reload",
+      "length": 1.667,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Reload",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Pistol_Shoot",
+      "length": 0.633,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Pistol_Shoot",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Punch_Cross",
+      "length": 1,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Punch_Cross",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Punch_Enter",
+      "length": 0.867,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Punch_Enter",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Punch_Jab",
+      "length": 0.867,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Punch_Jab",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Push_Loop",
+      "length": 2.667,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Push_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Roll",
+      "length": 1.467,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Roll",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Roll_RM",
+      "length": 1.467,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Roll_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Shield_Dash_RM",
+      "length": 1.1,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Shield_Dash_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Shield_OneShot",
+      "length": 0.833,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Shield_OneShot",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sitting_Enter",
+      "length": 1.3,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sitting_Enter",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sitting_Exit",
+      "length": 1.033,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sitting_Exit",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sitting_Idle_Loop",
+      "length": 1.667,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sitting_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sitting_Talking_Loop",
+      "length": 2.933,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sitting_Talking_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Slide_Exit",
+      "length": 0.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Slide_Exit",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Slide_Loop",
+      "length": 2,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Slide_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Slide_Start",
+      "length": 0.833,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Slide_Start",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Spell_Simple_Enter",
+      "length": 0.533,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Spell_Simple_Enter",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Spell_Simple_Exit",
+      "length": 0.433,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Spell_Simple_Exit",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Spell_Simple_Idle_Loop",
+      "length": 2.1,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Spell_Simple_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Spell_Simple_Shoot",
+      "length": 0.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Spell_Simple_Shoot",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sprint_Loop",
+      "length": 0.667,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sprint_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Swim_Fwd_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Swim_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Swim_Idle_Loop",
+      "length": 3.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Swim_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Attack",
+      "length": 1.533,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sword_Attack",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Attack_RM",
+      "length": 1.533,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sword_Attack_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Block",
+      "length": 1.233,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Block",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Dash_RM",
+      "length": 1.567,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Dash_RM",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Idle",
+      "length": 1.667,
+      "loop": false,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Sword_Idle",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_A",
+      "length": 0.433,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_A",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_A_Rec",
+      "length": 0.967,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_A_Rec",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_B",
+      "length": 0.533,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_B",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_B_Rec",
+      "length": 1.033,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_B_Rec",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_C",
+      "length": 2,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_C",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Sword_Regular_Combo",
+      "length": 3,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Sword_Regular_Combo",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "TreeChopping_Loop",
+      "length": 0.967,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "TreeChopping_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Walk_Carry_Loop",
+      "length": 2,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Walk_Carry_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Walk_Formal_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Walk_Formal_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Walk_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual1",
+      "from": "Walk_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Yes",
+      "length": 2.5,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Yes",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Zombie_Idle_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Zombie_Idle_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Zombie_Scratch",
+      "length": 1.8,
+      "loop": false,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Zombie_Scratch",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    },
+    {
+      "name": "Zombie_Walk_Fwd_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "original",
+      "source": "ual2",
+      "from": "Zombie_Walk_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0"
+    }
+  ]
+}
