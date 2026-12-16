@@ -86,6 +86,21 @@ func _build_player() -> void:
 	root.add_child(lh)
 	_own(lh, root)
 
+	# Рэгдолл (addons/bala_ragdoll): физикалық сүйектер ойын басталғанда жасалады.
+	# Ragdoll: physical bones are built when the game starts (build_at_runtime_if_missing).
+	var rd := Node.new()
+	rd.name = "BalaRagdoll"
+	rd.set_script(load("res://addons/bala_ragdoll/bala_ragdoll.gd"))
+	root.add_child(rd)
+	_own(rd, root)
+	rd.set("skeleton", NodePath("../Visual/Character/Armature/Skeleton3D"))
+	rd.set("character_root", NodePath(".."))
+	rd.set("character_body", NodePath(".."))
+	rd.set("animation_player", NodePath("../AnimationPlayer"))
+	rd.set("animation_tree", NodePath("../AnimationTree"))
+	rd.set("recover_blend_time", 0.5)
+	rd.set("max_ragdoll_time", 5.0)
+
 	var pivot := Node3D.new()
 	pivot.name = "CameraPivot"
 	pivot.position.y = 1.45
@@ -224,12 +239,18 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_node(&"Roll", _timed(&"roll_land"), Vector2(750, 360))
 	sm.add_node(&"Slide", _anim_node(&"slide"), Vector2(550, 480))
 	sm.add_node(&"SlideExit", _anim_node(&"slide_exit"), Vector2(750, 480))
+	# Жұдырық комбосы. Punch combo (jab, cross, hook).
+	sm.add_node(&"Attack1", _anim_node(&"punch_jab"), Vector2(950, 100))
+	sm.add_node(&"Attack2", _anim_node(&"punch_cross"), Vector2(950, 220))
+	sm.add_node(&"Attack3", _anim_node(&"hook_full"), Vector2(950, 340))
+	# Рэгдоллдан кейін шалқасынан тұру. Get up from lying on the back after a ragdoll.
+	sm.add_node(&"GetUp", _anim_node(&"get_up"), Vector2(950, 460))
 
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
 	# JumpStand blends into the crouch over exactly the wind-up time.
@@ -238,6 +259,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	var xfade := {
 		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
 		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
+		&"Attack1": 0.1, &"Attack2": 0.08, &"Attack3": 0.08, &"GetUp": 0.1,
 	}
 	for a in states:
 		for b in states:
@@ -258,6 +280,10 @@ func _state_machine() -> AnimationNodeStateMachine:
 				tr.xfade_time = 0.3
 			if a == &"SlideExit" and b == &"Move":
 				tr.xfade_time = 0.15
+			if a in [&"Attack1", &"Attack2", &"Attack3"] and b == &"Move":
+				tr.xfade_time = 0.25
+			if a == &"GetUp" and b == &"Move":
+				tr.xfade_time = 0.3
 			sm.add_transition(a, b, tr)
 	return sm
 
@@ -422,6 +448,19 @@ func _build_lab() -> void:
 	hud.set_script(load("res://ui/hud.gd"))
 	_add(_lab, hud)
 	hud.set("player_path", NodePath("../Player"))
+
+	# Оқ ату және жарылыс батырмалары (рэгдолл сынағы). Shot / explosion buttons for the ragdoll.
+	var hits := CanvasLayer.new()
+	hits.name = "HitButtons"
+	hits.set_script(load("res://ui/hit_buttons.gd"))
+	_add(_lab, hits)
+	hits.set("player_path", NodePath("../Player"))
+
+	# Басты мәзірге қайту батырмасы. Back-to-menu button.
+	var back := CanvasLayer.new()
+	back.name = "MenuButton"
+	back.set_script(load("res://ui/menu_button.gd"))
+	_add(_lab, back)
 
 	_save(_lab, "res://scenes/lab.tscn")
 

@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Anim Demo - Анимация зертханасы"
 config/description="LocoDev стиліндегі анимация зертханасы: қозғалыс және кедергіден өту (vault/mantle)."
-run/main_scene="res://scenes/lab.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
@@ -24,7 +24,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/traversal_vault/plugin.cfg", "res://addons/ledge_hang/plugin.cfg")
+enabled=PackedStringArray("res://addons/traversal_vault/plugin.cfg", "res://addons/ledge_hang/plugin.cfg", "res://addons/bala_ragdoll/plugin.cfg")
 
 [input_devices]
 

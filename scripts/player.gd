@@ -65,6 +65,16 @@ signal state_changed(state: StringName)
 @export var slide_steer := 1.2
 ## Сырғудан тұру анимациясының уақыты. Get-up time after a slide.
 @export var slide_exit_time := 0.45
+@export_group("Attack")
+## Соққы кезіндегі жүру жылдамдығы (қалыпты жылдамдықтың үлесі). Move speed while punching.
+@export_range(0.0, 1.0) var attack_move_scale := 0.15
+## Соққы аяқталуына осынша үлес қалғанда келесі басу комбоны жалғастырады.
+## Press again in the last part of a hit (this fraction) to chain the next one.
+@export_range(0.0, 1.0) var combo_window := 0.7
+@export_group("Ragdoll")
+## Құлап, денесі тынышталған соң осынша секундтан кейін өзі тұрады (0 = өзі тұрмайды).
+## Get up by itself this long after the body comes to rest (0 = never by itself).
+@export var auto_get_up_delay := 1.2
 @export_group("Ledge")
 ## Асылғанда тізенің бүгілуі (0 - түзу, 1 - құлау позасы). Knee bend while hanging.
 @export_range(0.0, 1.0) var hang_legs := 0.3
@@ -87,6 +97,7 @@ signal state_changed(state: StringName)
 @onready var ledge: LedgeHang = get_node_or_null("LedgeHang")
 @onready var skeleton: Skeleton3D = $Visual/Character/Armature/Skeleton3D
 @onready var body_shape: CollisionShape3D = $CollisionShape3D
+@onready var ragdoll: BalaRagdoll = get_node_or_null("BalaRagdoll")
 
 ## Анимацияның табиғи ең жоғары жылдамдығы (sprint). Бұдан тез болса, цикл тездейді.
 const SPRINT_NATURAL := 7.3
@@ -118,6 +129,15 @@ var _jump_anim: StringName = &"Jump"
 var _jumped := false
 var _playback: AnimationNodeStateMachinePlayback
 var _mouse_look := false
+var _attack_step := 0 # 0 = соққы жоқ, 1..3 = комбоның қай соққысы (which hit of the combo)
+var _attack_timer := 0.0
+var _attack_len := 0.0
+var _attack_queued := false
+
+const ATTACK_ANIMS := [&"punch_jab", &"punch_cross", &"hook_full"]
+
+var _down_timer := 0.0 # денесі тынышталған соң өткен уақыт (time since the body settled)
+var _getup_timer := 0.0
 
 
 func _ready() -> void:
@@ -138,6 +158,9 @@ func _ready() -> void:
 		ledge.hang_started.connect(_on_hang_started)
 		ledge.climb_over_started.connect(_on_climb_over_started)
 		ledge.hang_finished.connect(_on_hang_finished)
+	if ragdoll != null:
+		ragdoll.recovery_started.connect(_on_recovery_started)
+		ragdoll.ragdoll_started.connect(_on_ragdoll_started)
 	_apply_visual_rotation()
 
 
@@ -160,6 +183,19 @@ func _physics_process(delta: float) -> void:
 		_jump_buf = jump_buffer
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
+
+	if ragdoll != null and ragdoll.is_ragdoll():
+		_update_ragdoll(delta)
+		return
+	if _getup_timer > 0.0:
+		# Тұрып жатыр: қозғалмайды. Getting up: no movement until the clip ends.
+		_getup_timer = maxf(_getup_timer - delta, 0.0)
+		velocity = Vector3(0.0, -1.0, 0.0)
+		move_and_slide()
+		if _getup_timer <= 0.0:
+			_set_state(&"Move")
+		_update_camera(delta)
+		return
 
 	if traversal.is_active():
 		_face(traversal.get_direction(), delta)
@@ -188,6 +224,9 @@ func _physics_process(delta: float) -> void:
 	var hvel := Vector3(velocity.x, 0.0, velocity.z)
 	var on_floor := is_on_floor()
 	_update_crouch(on_floor, hvel, move_dir, amount, delta)
+	_update_attack(on_floor, delta)
+	if _attack_step > 0:
+		target_speed *= attack_move_scale
 
 	if on_floor and _sliding:
 		# Сырғу: екпінмен алға, үйкеліс баяулатады, аздап бұруға болады.
@@ -364,6 +403,123 @@ func is_crouching() -> bool:
 	return _crouched or _sliding
 
 
+## Жұдырық комбосы: бір басу - бір соққы, соққының соңында тағы бассаңыз келесісі.
+## Punch combo: each press is one hit; pressing again near the end chains the next.
+func _update_attack(on_floor: bool, delta: float) -> void:
+	var pressed := Input.is_action_just_pressed("attack")
+	var busy := not on_floor or _sliding or _roll_timer > 0.0 or _windup > 0.0 or _slide_exit > 0.0 \
+		or (_land_timer > 0.0 and _hard_land)
+	if _attack_step > 0:
+		if busy:
+			_attack_step = 0
+			_attack_timer = 0.0
+			_attack_queued = false
+			return
+		_attack_timer -= delta
+		if pressed and _attack_step < ATTACK_ANIMS.size() and _attack_timer < _attack_len * combo_window:
+			_attack_queued = true
+		if _attack_timer <= 0.0:
+			if _attack_queued:
+				_start_attack(_attack_step + 1)
+			else:
+				_attack_step = 0
+		return
+	if pressed and not busy:
+		if _crouched and _can_stand():
+			_crouched = false
+		if not _crouched:
+			_start_attack(1)
+
+
+func _start_attack(step: int) -> void:
+	_attack_step = step
+	_attack_queued = false
+	_attack_len = anim_player.get_animation(ATTACK_ANIMS[step - 1]).length
+	_attack_timer = _attack_len
+	var s := StringName("Attack%d" % step)
+	if _playback.get_current_node() == s:
+		_playback.start(s) # сол соққыны басынан қайталау (restart the same hit)
+
+
+## Құлап жатыр: денесі тынышталса, біраздан соң өзі тұрады, не секіру батырмасымен тұрады.
+## Down: once the body is still, get up after a moment, or at once on jump.
+func _update_ragdoll(delta: float) -> void:
+	if ragdoll.state == BalaRagdoll.State.SETTLED:
+		_down_timer += delta
+		if Input.is_action_just_pressed("jump") or (auto_get_up_delay > 0.0 and _down_timer >= auto_get_up_delay):
+			ragdoll.recover()
+	_update_camera(delta)
+
+
+## Оқ тиіп құлау. Knocked down by a shot: impulse in N*s at the hit point.
+func shot(direction: Vector3, impulse := 60.0, hit_point := Vector3.INF) -> void:
+	if ragdoll == null:
+		return
+	if hit_point == Vector3.INF:
+		hit_point = global_position + Vector3.UP * 1.3
+	ragdoll.ragdoll(direction.normalized() * impulse, hit_point)
+
+
+## Жеңіл соққы: тек тиген жер шайқалады, кейіпкер құламайды. Light hit: a flinch only.
+func flinch(direction: Vector3, impulse := 25.0, hit_point := Vector3.INF) -> void:
+	if ragdoll == null:
+		return
+	if hit_point == Vector3.INF:
+		hit_point = global_position + Vector3.UP * 1.4
+	ragdoll.hit(direction.normalized() * impulse, hit_point)
+
+
+## Жарылыс: дене жарылыс орнынан ұшады. Explosion at a point.
+func blast(origin: Vector3, impulse := 350.0, radius := 5.0) -> void:
+	if ragdoll != null:
+		ragdoll.explode(origin, impulse, radius)
+
+
+func is_down() -> bool:
+	return ragdoll != null and (ragdoll.is_ragdoll() or _getup_timer > 0.0)
+
+
+func _on_ragdoll_started() -> void:
+	_down_timer = 0.0
+	_getup_timer = 0.0
+	_attack_step = 0
+	_sliding = false
+	_roll_timer = 0.0
+	_windup = 0.0
+	_land_timer = 0.0
+	_jumped = false
+	velocity = Vector3.ZERO
+	if state != &"ragdoll":
+		state = &"ragdoll"
+		state_changed.emit(state)
+
+
+## Рэгдолл денені денеге қарай бұрады (CharacterBody3D-ны). Бұрылысты Visual-ға
+## аударып, денені тік қалдырамыз, сонда жүру бағыты бұзылмайды.
+## The ragdoll turns the CharacterBody3D to face along the body; move that turn
+## onto the visual yaw instead so steering stays correct. Then play the get-up clip.
+func _on_recovery_started(face_up: bool) -> void:
+	var root_yaw := global_transform.basis.get_euler().y
+	_yaw = wrapf(_yaw + root_yaw, -PI, PI)
+	global_transform.basis = Basis()
+	_lean = 0.0
+	_apply_visual_rotation()
+	_crouched = false
+	if face_up:
+		_getup_timer = anim_player.get_animation(&"get_up").length
+		_playback.start(&"GetUp")
+		state = &"getup"
+	else:
+		_getup_timer = ragdoll.recover_blend_time
+		_playback.start(&"Move")
+		state = &"getup"
+	state_changed.emit(state)
+
+
+func is_attacking() -> bool:
+	return _attack_step > 0
+
+
 func _launch(anim_state: StringName) -> void:
 	velocity.y = jump_velocity
 	_jump_anim = anim_state
@@ -467,6 +623,8 @@ func _update_animation() -> void:
 		new_state = &"JumpStand"
 	elif is_on_floor() and _roll_timer > 0.0:
 		new_state = &"Roll"
+	elif is_on_floor() and _attack_step > 0:
+		new_state = StringName("Attack%d" % _attack_step)
 	elif is_on_floor():
 		if _land_timer > 0.0:
 			new_state = &"Land" if _hard_land else &"LandSoft"
@@ -527,6 +685,9 @@ func _update_camera(delta: float) -> void:
 		want_h = camera_height * 0.75
 	_cam_h = lerpf(_cam_h, want_h, clampf(8.0 * delta, 0.0, 1.0))
 	var target := global_position + Vector3.UP * _cam_h
+	if ragdoll != null and ragdoll.is_ragdoll():
+		# Құлап жатқанда камера денеге қарайды. While down the camera follows the body.
+		target = ragdoll.get_ragdoll_position() + Vector3.UP * 0.6
 	cam_pivot.global_position = cam_pivot.global_position.lerp(target, clampf(camera_follow_speed * delta, 0.0, 1.0))
 	cam_pivot.rotation_degrees = Vector3(_cam_pitch, _cam_yaw, 0.0)
 

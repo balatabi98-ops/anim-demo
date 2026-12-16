@@ -14,6 +14,8 @@ extends CanvasLayer
 ## Отыру батырмасы: тұрып басса - отырады/тұрады, жүгіріп келе жатып басса - сырғиды.
 ## Crouch button: toggles crouch; while running it starts a slide.
 @export var crouch_button_radius := 55.0
+## Соққы батырмасы (секіру батырмасының үстінде). Attack button, above the jump button.
+@export var attack_button_radius := 55.0
 @export var margin := 70.0
 
 var _overlay: Control
@@ -23,6 +25,7 @@ var _sprinting := false
 var _look_index := -1
 var _jump_index := -1
 var _crouch_index := -1
+var _attack_index := -1
 var _crouch_lit := false
 
 
@@ -46,6 +49,21 @@ func _crouch_center() -> Vector2:
 	var s := _overlay.get_viewport_rect().size
 	var jc := _jump_center()
 	return Vector2(jc.x - jump_button_radius - 40.0 - crouch_button_radius, s.y - margin - crouch_button_radius)
+
+
+func _attack_center() -> Vector2:
+	var jc := _jump_center()
+	return Vector2(jc.x, jc.y - jump_button_radius - 30.0 - attack_button_radius)
+
+
+## "touch_passthrough" тобындағы батырмалардың үстіндегі саусақты өзіміз алмаймыз.
+## Touches on buttons in the "touch_passthrough" group are left to the GUI.
+func _over_gui_button(pos: Vector2) -> bool:
+	for n in get_tree().get_nodes_in_group("touch_passthrough"):
+		var c := n as Control
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
+			return true
+	return false
 
 
 ## Кейіпкер отырса, батырма жарық болады. Light the button while crouched or sliding.
@@ -73,7 +91,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
-			if t.position.distance_to(_jump_center()) <= jump_button_radius * 1.25 and _jump_index == -1:
+			if _over_gui_button(t.position):
+				return
+			if t.position.distance_to(_attack_center()) <= attack_button_radius * 1.2 and _attack_index == -1:
+				_attack_index = t.index
+				Input.action_press("attack")
+			elif t.position.distance_to(_jump_center()) <= jump_button_radius * 1.25 and _jump_index == -1:
 				_jump_index = t.index
 				Input.action_press("jump")
 			elif t.position.distance_to(_crouch_center()) <= crouch_button_radius * 1.2 and _crouch_index == -1:
@@ -85,7 +108,10 @@ func _input(event: InputEvent) -> void:
 			elif _look_index == -1:
 				_look_index = t.index
 		else:
-			if t.index == _jump_index:
+			if t.index == _attack_index:
+				_attack_index = -1
+				Input.action_release("attack")
+			elif t.index == _jump_index:
 				_jump_index = -1
 				Input.action_release("jump")
 			elif t.index == _crouch_index:
@@ -167,3 +193,13 @@ func _draw_overlay() -> void:
 	# Төмен көрсеткі (отыру белгісі). Down arrow icon.
 	var b := crouch_button_radius * 0.45
 	_overlay.draw_colored_polygon(PackedVector2Array([cc + Vector2(0, b), cc + Vector2(b * 0.8, -b * 0.35), cc + Vector2(-b * 0.8, -b * 0.35)]), Color(1, 1, 1, 0.8))
+	var ac := _attack_center()
+	_overlay.draw_circle(ac, attack_button_radius, Color(1.0, 0.55, 0.3, 0.45) if _attack_index != -1 else white)
+	_overlay.draw_arc(ac, attack_button_radius, 0.0, TAU, 48, strong, 3.0)
+	# Жұлдыз (соққы белгісі). Star burst icon for the attack.
+	var star := PackedVector2Array()
+	for i in 16:
+		var r := attack_button_radius * (0.5 if i % 2 == 0 else 0.22)
+		var ang := TAU * i / 16.0 - PI * 0.5
+		star.append(ac + Vector2(cos(ang), sin(ang)) * r)
+	_overlay.draw_colored_polygon(star, Color(1, 1, 1, 0.8))

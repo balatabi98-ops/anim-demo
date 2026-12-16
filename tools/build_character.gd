@@ -51,6 +51,30 @@ const CLIPS := {
 	"ninja_jump_land": ["ual2", "NinjaJump_Land", false, false],
 	"rail_idle": ["ual2", "Idle_Rail_Loop", true, false],
 	"tpose": ["ual2", "A_TPose", false, false],
+	# Жұдырықпен соққы комбосы (зертханадағы F / ✊ батырма). Punch combo for the lab.
+	"punch_jab": ["ual1", "Punch_Jab", false, false],
+	"punch_cross": ["ual1", "Punch_Cross", false, false],
+	"hook": ["ual2", "Melee_Hook", false, false],
+	"hook_rec": ["ual2", "Melee_Hook_Rec", false, false],
+	# Қылыш комбосы. Sword combo (two quick slashes and a heavy spin).
+	"sword_a": ["ual2", "Sword_Regular_A", false, false],
+	"sword_a_rec": ["ual2", "Sword_Regular_A_Rec", false, false],
+	"sword_b": ["ual2", "Sword_Regular_B", false, false],
+	"sword_b_rec": ["ual2", "Sword_Regular_B_Rec", false, false],
+	"sword_c": ["ual2", "Sword_Regular_C", false, false],
+	"sword_block": ["ual2", "Sword_Block", false, false],
+	# Тапанша. Pistol hold, shot, reload.
+	"pistol_idle": ["ual1", "Pistol_Idle_Loop", true, false],
+	"pistol_aim": ["ual1", "Pistol_Aim_Neutral", true, false],
+	"pistol_shoot": ["ual1", "Pistol_Shoot", false, false],
+	"pistol_reload": ["ual1", "Pistol_Reload", false, false],
+	# Манекен-нысаналардың мінез-құлқы. Behaviours for the target mannequins.
+	"zombie_walk": ["ual2", "Zombie_Walk_Fwd_Loop", true, false],
+	"zombie_idle": ["ual2", "Zombie_Idle_Loop", true, false],
+	"dance": ["ual1", "Dance_Loop", true, false],
+	"idle_talking": ["ual1", "Idle_Talking_Loop", true, false],
+	"idle_fold_arms": ["ual2", "Idle_FoldArms_Loop", true, false],
+	"walk_formal": ["ual1", "Walk_Formal_Loop", true, false],
 }
 
 ## Бірнеше кесіндіден жасалған анимациялар: [[біздің ат, басы, соңы], ...]
@@ -82,6 +106,11 @@ const COMPOSITES := {
 	# slide: жүгіріп келіп жерге түсу (Slide_Start) + жерде сырғу (Slide_Loop бөлігі).
 	# slide = drop into the slide from a run, then the lying slide pose.
 	"slide": [["slide_start", 0.0, 0.83], ["slide_loop", 0.0, 1.2]],
+	# hook_full: бүйірден соғу + қалпына келу (комбоның үшінші соққысы).
+	# hook_full = hook punch followed by its recovery (third hit of the combo).
+	"hook_full": [["hook", 0.0, 0.467], ["hook_rec", 0.0, 0.6]],
+	"sword_1": [["sword_a", 0.0, 0.433], ["sword_a_rec", 0.0, 0.967]],
+	"sword_2": [["sword_b", 0.0, 0.533], ["sword_b_rec", 0.0, 1.033]],
 }
 const BAKE_FPS := 30.0
 
