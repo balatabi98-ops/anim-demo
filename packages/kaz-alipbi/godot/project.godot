@@ -1,0 +1,12 @@
+; Minimal project for running the KazAlipbi tests and demo.
+config_version=5
+
+[application]
+
+config/name="KazAlipbi demo"
+run/main_scene="res://examples/demo.tscn"
+config/features=PackedStringArray("4.1")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/kaz_alipbi/plugin.cfg")

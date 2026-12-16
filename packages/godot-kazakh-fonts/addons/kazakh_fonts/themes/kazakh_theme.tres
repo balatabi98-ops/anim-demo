@@ -1,0 +1,46 @@
+[gd_resource type="Theme" load_steps=10 format=3]
+
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_sans.tres" id="1_sans"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_sans_bold.tres" id="2_sans_bold"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_sans_italic.tres" id="3_sans_italic"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_sans_bold_italic.tres" id="4_sans_bold_italic"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_serif.tres" id="5_serif"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_serif_bold.tres" id="6_serif_bold"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_display_bold.tres" id="7_display_bold"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_mono.tres" id="8_mono"]
+[ext_resource type="FontVariation" path="res://addons/kazakh_fonts/resources/kz_display.tres" id="9_display"]
+
+[resource]
+default_font = ExtResource("1_sans")
+default_font_size = 18
+CodeEdit/fonts/font = ExtResource("8_mono")
+KzBody/base_type = &"Label"
+KzBody/font_sizes/font_size = 18
+KzBody/fonts/font = ExtResource("1_sans")
+KzCaption/base_type = &"Label"
+KzCaption/font_sizes/font_size = 14
+KzCaption/fonts/font = ExtResource("1_sans")
+KzHeader/base_type = &"Label"
+KzHeader/font_sizes/font_size = 28
+KzHeader/fonts/font = ExtResource("7_display_bold")
+KzMono/base_type = &"Label"
+KzMono/font_sizes/font_size = 16
+KzMono/fonts/font = ExtResource("8_mono")
+KzSerif/base_type = &"Label"
+KzSerif/font_sizes/font_size = 20
+KzSerif/fonts/font = ExtResource("5_serif")
+KzSerifBold/base_type = &"Label"
+KzSerifBold/font_sizes/font_size = 20
+KzSerifBold/fonts/font = ExtResource("6_serif_bold")
+KzSubtitle/base_type = &"Label"
+KzSubtitle/font_sizes/font_size = 22
+KzSubtitle/fonts/font = ExtResource("9_display")
+KzTitle/base_type = &"Label"
+KzTitle/font_sizes/font_size = 40
+KzTitle/fonts/font = ExtResource("7_display_bold")
+RichTextLabel/fonts/bold_font = ExtResource("2_sans_bold")
+RichTextLabel/fonts/bold_italics_font = ExtResource("4_sans_bold_italic")
+RichTextLabel/fonts/italics_font = ExtResource("3_sans_italic")
+RichTextLabel/fonts/mono_font = ExtResource("8_mono")
+RichTextLabel/fonts/normal_font = ExtResource("1_sans")
+TextEdit/fonts/font = ExtResource("1_sans")

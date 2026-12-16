@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.2.2-stable", "4.5.1-stable", "4.7-stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot ${{ matrix.godot }}
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}/Godot_v${{ matrix.godot }}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          echo "GODOT=$RUNNER_TEMP/Godot_v${{ matrix.godot }}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import fonts
+        run: '"$GODOT" --headless --path . --editor --quit'
+      - name: Run tests
+        run: '"$GODOT" --headless --path . res://tests/test_runner.tscn'
+      - name: Check font files
+        run: |
+          pip install fonttools
+          python3 tools/check_coverage.py addons/kazakh_fonts/fonts/NotoSans-Regular.ttf addons/kazakh_fonts/fonts/NotoSerif-Regular.ttf addons/kazakh_fonts/fonts/Montserrat-Regular.ttf addons/kazakh_fonts/fonts/JetBrainsMono-Regular.ttf

@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/bala_destruction/explosion.gd" id="1_qbgv3"]
+[ext_resource type="AudioStream" path="res://example/sounds/explosion.wav" id="2_uit4k"]
+
+[node name="BarrelExplosion" type="Node3D"]
+script = ExtResource("1_qbgv3")
+radius = 4.0
+force = 20.0
+damage = 70.0
+falloff_exponent = 1.0
+upward_bias = 0.3
+collision_mask = 4294967295
+max_bodies = 64
+require_line_of_sight = false
+cover_mask = 1
+cover_multiplier = 0.0
+damage_method = &"apply_damage"
+damage_parent_depth = 3
+explode_on_ready = true
+delay = 0.12
+auto_free = true
+free_after = 2.0
+effect_scene = null
+sound = ExtResource("2_uit4k")
+sound_volume_db = 0.0
+builtin_particles = true
+builtin_flash = true

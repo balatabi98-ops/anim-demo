@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaz-alipbi"
+version = "0.1.0"
+description = "Kazakh script converter: Cyrillic <-> Latin (2021) <-> Tote (Arabic-based)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.8"
+authors = [{name = "Bala Kod"}]
+keywords = ["kazakh", "transliteration", "latin", "cyrillic", "tote", "arabic script", "qazaq"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.scripts]
+kaz-alipbi = "kaz_alipbi.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

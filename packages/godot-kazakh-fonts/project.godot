@@ -1,0 +1,30 @@
+; Engine configuration file.
+; Demo project for the Kazakh Fonts addon. Copy only addons/kazakh_fonts into your own project.
+
+config_version=5
+
+[application]
+
+config/name="Kazakh Fonts for Godot (Bala Kod)"
+config/description="Fonts and a theme that show every Kazakh letter."
+run/main_scene="res://addons/kazakh_fonts/demo/demo.tscn"
+config/icon="res://icon.svg"
+
+[autoload]
+
+KazakhFonts="*res://addons/kazakh_fonts/kazakh_fonts.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/kazakh_fonts/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

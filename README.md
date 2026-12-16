@@ -1,7 +1,7 @@
-# Bala Kod Animation Library
+# Bala Kod: free game animations and tools
 
-Free, open game animations that work in any engine, plus ready-made movement systems for Godot 4.
-A [Bala Kod](#қазақша) project. Code is MIT, all animations and models are CC0 (public domain).
+Free, open game animations that work in any engine, ready-made movement systems for Godot 4, and more free packages (Kazakh fonts, a Kazakh script converter, a destruction system).
+A [Bala Kod](#қазақша) project. Code is MIT, all animations and models are CC0 (public domain), fonts are SIL OFL 1.1.
 
 **Work in progress:** the library keeps growing. More human moves and **animal animations** are on the way.
 
@@ -17,6 +17,16 @@ A [Bala Kod](#қазақша) project. Code is MIT, all animations and models ar
 | [`addons/ledge_hang/`](addons/ledge_hang/README.md) | Ledge grab, shimmy, climb-up with hand IK | Godot 4.6+ |
 | `scenes/lab.tscn` | Playable test arena that uses all of the above | Godot 4.7 |
 
+## More free packages
+
+Each folder in `packages/` is a complete, separate project with its own README, license and tests. Copy the folder you need, or download its zip from the Releases page.
+
+| Folder | What | Works in | License |
+|---|---|---|---|
+| [`packages/godot-kazakh-fonts/`](packages/godot-kazakh-fonts/README.md) | 9 font styles that show all 42 Kazakh letters, Latin 2021, Tote (Arabic script) and the ₸ sign, a ready Theme, one-click setup | Godot 4.2+ | Code MIT, fonts OFL 1.1 |
+| [`packages/kaz-alipbi/`](packages/kaz-alipbi/README.md) | Kazakh text converter: Cyrillic, Latin 2021 and Tote, in both directions | Python 3.8+, Godot 4.1+ | MIT |
+| [`packages/bala-destruction/`](packages/bala-destruction/README.md) | Breakable walls, crates, barrels and pillars, explosions with push and damage, debris pool for phones | Godot 4.3+ | MIT |
+
 ## Quick start
 
 - **Any engine:** download `library/humans/ual_mannequin/BalaKod_Human_UAL.glb` or `library/humans/kaykit_rig_medium/BalaKod_Human_KayKit.glb` (or the `.fbx`) and import it. Every clip is a separate animation. See [library/README.md](library/README.md) for Unity, Unreal, Blender and Godot steps.
@@ -25,6 +35,7 @@ A [Bala Kod](#қазақша) project. Code is MIT, all animations and models ar
 ## Licenses
 
 - Code (`addons/`, `scripts/`, `tools/`, `library/tools/`, `tests/`): MIT, see [LICENSE](LICENSE).
+- `packages/`: each package has its own LICENSE file (MIT for code; the fonts in `godot-kazakh-fonts` are SIL OFL 1.1).
 - Animations, models, textures: CC0 1.0, by Quaternius, Kay Lousberg (KayKit) and Poly Haven artists, edited and combined by Bala Kod. Full list in [CREDITS.md](CREDITS.md). You can use them in free and paid games, no credit required.
 
 ## Қазақша
@@ -33,6 +44,10 @@ A [Bala Kod](#қазақша) project. Code is MIT, all animations and models ar
 
 - `library/` ішінде екі кейіпкер жинағы бар: адам манекені (101 анимация) және KayKit кейіпкері (95 анимация: бүйірлей жүгіру, секіріп жалтару, нысанаға алу, ату, оқ салу, қылыш пен балта, қалқан, сиқыр, жату, отыру, соққы алу, өлу). Барлығы **GLB, FBX және BVH** пішімдерінде. Оларды Blender, Unity, Unreal, Godot, three.js және басқа бағдарламалар ашады.
 - `addons/` ішінде Godot 4-ке арналған екі жүйе бар: кедергіден секіріп өту (vault, mantle) және жиекке асылу.
+- `packages/` ішінде тағы үш тегін пакет бар, әрқайсысы өз алдына толық жоба:
+  - `godot-kazakh-fonts`: Godot 4 үшін қазақ қаріптері (42 әріп, латын 2021, төте, ₸).
+  - `kaz-alipbi`: кирилл, латын 2021 және төте жазуы арасында мәтін аударғыш (Python және Godot).
+  - `bala-destruction`: Godot 4 үшін қирау мен жарылыс жүйесі (қабырға, жәшік, бөшке, жарылыс толқыны).
 - Кітапхана әлі толып жатыр: адам қимылдары көбейеді, **жануарлардың анимациялары** да қосылады.
 - Код MIT лицензиясымен, анимациялар мен модельдер CC0 (қоғамдық игілік): тегін ойында да, сатылатын ойында да қолдана беріңіз.
 - Жаңа анимация қосу жолы: [library/CONTRIBUTING.md](library/CONTRIBUTING.md).
