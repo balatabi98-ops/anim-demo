@@ -37,7 +37,7 @@ The library grows by **sets**. A set is one skeleton plus all its clips. New hum
 
    - `base`: the file whose model and skeleton go into the set.
    - `import_all`: sources whose clips are all copied as they are (the first source wins when two have the same clip name).
-   - `clips`: edited copies. `trim: [from, to]` in seconds, `in_place: true` holds the `root` bone still.
+   - `clips`: edited copies. `trim: [from, to]` in seconds, `in_place: true` holds the `root` bone still, `reverse: true` plays the clip backwards (a forward walk becomes a backward walk).
    - `composites`: new clips glued from pieces of other clips: `[clip, from, to]`, or `[clip, from, to, seconds]` to stretch a piece (`from == to` holds a pose).
 3. Build, export FBX, check (from `library/tools/`, with Node 18+ and Python with the `bpy` package from PyPI, tested with bpy 5.3; inside a Blender install use `blender -b -P script.py -- args`):
 

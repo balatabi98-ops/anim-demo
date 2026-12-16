@@ -1,0 +1,29 @@
+{
+  "name": "BalaKod_Human_KayKit",
+  "title": "Human, KayKit Rig_Medium (stylised characters)",
+  "category": "humans",
+  "fps": 30,
+  "base": "third_party/kaykit/Knight.glb",
+  "sources": {
+    "adventurers": {
+      "file": "third_party/kaykit/Knight.glb",
+      "author": "Kay Lousberg (KayKit)",
+      "license": "CC0-1.0",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+      "bone_map": null
+    },
+    "skeletons": {
+      "file": "third_party/kaykit/Skeleton_Minion.glb",
+      "author": "Kay Lousberg (KayKit)",
+      "license": "CC0-1.0",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+      "bone_map": null
+    }
+  },
+  "import_all": [
+    "adventurers",
+    "skeletons"
+  ],
+  "clips": {},
+  "composites": {}
+}

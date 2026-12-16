@@ -18,9 +18,10 @@ Categories: `humans/`, `animals/` (coming). Godot ignores this folder (`.gdignor
 
 | Set | Bones | Clips | Notes |
 |---|---|---|---|
-| [humans/ual_mannequin](humans/ual_mannequin/CLIPS.md) | 65 | 97 | Quaternius Universal Animation Library 1 + 2 on one mannequin, plus 9 `BK_` clips edited for games |
+| [humans/ual_mannequin](humans/ual_mannequin/CLIPS.md) | 65 | 101 | Quaternius Universal Animation Library 1 + 2 on one mannequin, plus 13 `BK_` clips edited for games |
+| [humans/kaykit_rig_medium](humans/kaykit_rig_medium/CLIPS.md) | 41 | 95 | KayKit Character Pack: Adventurers + Skeletons by Kay Lousberg, on the Knight model. The clips fit every KayKit "Rig_Medium" character (Barbarian, Mage, Rogue, Skeleton Warrior ...) |
 
-`BK_` clips are Bala Kod edits made for responsive game controls: `BK_Jump`, `BK_JumpStand`, `BK_JumpRun`, `BK_Land`, `BK_Vault`, `BK_Mantle_InPlace`, `BK_LedgeClimb`, `BK_RollLand`, `BK_Slide`. Every other clip keeps its original Quaternius name. Clips ending in `_Loop` are meant to loop. Clips ending in `_RM` carry root motion on the `root` bone.
+`BK_` clips are Bala Kod edits made for responsive game controls: `BK_Jump`, `BK_JumpStand`, `BK_JumpRun`, `BK_Land`, `BK_Vault`, `BK_Mantle_InPlace`, `BK_LedgeClimb`, `BK_RollLand`, `BK_Slide`, and the backward loops `BK_Walk_Bwd_Loop`, `BK_Jog_Bwd_Loop`, `BK_Crouch_Bwd_Loop`, `BK_Swim_Bwd_Loop` (forward loops played in reverse). Every other clip keeps its original Quaternius name. Clips ending in `_Loop` are meant to loop. Clips ending in `_RM` carry root motion on the `root` bone.
 
 ## Formats
 
@@ -30,7 +31,9 @@ Categories: `humans/`, `animals/` (coming). Godot ignores this folder (`.gdignor
 | FBX | same size as the GLB (Blender exporter, apply scale: all) | Unity Humanoid/Mecanim, Unreal, Maya, 3ds Max, MotionBuilder |
 | BVH | centimetres, Y up, ZXY rotations | motion editors, Blender, MotionBuilder, Cascadeur, research tools |
 
-The bone names (`pelvis`, `spine_01`, `clavicle_l`, `upperarm_l`, `lowerarm_l`, `hand_l`, `thigh_l`, `calf_l`, `foot_l`, `ball_l` ...) follow the Unreal mannequin naming, so retargeting to Unreal and to Unity Humanoid needs little or no manual mapping.
+The KayKit set keeps its own clip names. Its rig has 20 bones that move the mesh and 21 helper bones (IK targets, foot-roll controls, hand slots for weapons). `Spawn_Air` and `Spawn_Ground` scale the whole body from zero (a pop-in effect); BVH has no scale channel, so those two BVH files play at full size.
+
+The UAL bone names (`pelvis`, `spine_01`, `clavicle_l`, `upperarm_l`, `lowerarm_l`, `hand_l`, `thigh_l`, `calf_l`, `foot_l`, `ball_l` ...) follow the Unreal mannequin naming, so retargeting to Unreal and to Unity Humanoid needs little or no manual mapping.
 
 ## Using a set
 
@@ -43,6 +46,10 @@ The bone names (`pelvis`, `spine_01`, `clavicle_l`, `upperarm_l`, `lowerarm_l`, 
 **Godot 4:** drop the `.glb` into the project. In the Import dock you can save the animations as an AnimationLibrary. The ready-made library used by the lab is `characters/ual/ual_anims.res`.
 
 **Web (three.js, Babylon.js):** load the `.glb` with GLTFLoader / SceneLoader, each clip is in `gltf.animations`.
+
+## Not in the library yet
+
+Wanted, if you have CC0 clips or can make them (see [CONTRIBUTING.md](CONTRIBUTING.md)): rifle and shotgun handling on the UAL mannequin, prone crawl, ladder and wall climbing, horse riding, spear and bow, vehicle enter and exit, more emotes, and all animals (horse, dog, wolf, sheep ...).
 
 ## What stays Godot-only
 
@@ -58,8 +65,8 @@ Full details are in each addon's README.
 Every build is checked automatically (see [CONTRIBUTING.md](CONTRIBUTING.md#check)):
 
 - glTF: official Khronos validator, 0 errors.
-- Blender 5.3: the GLB, every BVH and the FBX are imported and every clip is compared bone by bone at 5 moments. Largest difference: BVH 0.01 mm, FBX 0.02 mm.
-- Source match: clips copied from Quaternius files move exactly like the originals (0.00 mm), including the UAL 1 clips moved to the UAL 2 skeleton.
-- three.js: all 97 clips load and play.
+- Blender 5.3: the GLB, every BVH and the FBX are imported and every clip is compared at 5 moments on every bone that moves the mesh (helper bones carry no skin and are left out). Largest difference: BVH 0.01 mm, FBX 0.02 mm. The two KayKit clips that scale bones are loaded from BVH but not compared.
+- Source match: copied clips move exactly like the original files (0.00 mm), including the UAL 1 clips moved to the UAL 2 skeleton.
+- three.js r181: all 101 + 95 clips load and play.
 
 Not checked here: opening the FBX in Unity and Unreal (those editors were not available). Please open an issue if a clip looks wrong there.

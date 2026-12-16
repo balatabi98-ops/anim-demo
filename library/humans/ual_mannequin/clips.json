@@ -18,6 +18,28 @@
       "license": "CC0-1.0"
     },
     {
+      "name": "BK_Crouch_Bwd_Loop",
+      "length": 2,
+      "loop": true,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Crouch_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Crouch_Fwd_Loop played backwards: crouch-walking backwards"
+    },
+    {
+      "name": "BK_Jog_Bwd_Loop",
+      "length": 0.933,
+      "loop": true,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Jog_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Jog_Fwd_Loop played backwards: jogging backwards"
+    },
+    {
       "name": "BK_Jump",
       "length": 1.267,
       "loop": false,
@@ -106,6 +128,17 @@
       "note": "drop into a slide from a run, then the slide pose"
     },
     {
+      "name": "BK_Swim_Bwd_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Swim_Fwd_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Swim_Fwd_Loop played backwards"
+    },
+    {
       "name": "BK_Vault",
       "length": 0.933,
       "loop": false,
@@ -115,6 +148,17 @@
       "author": "Quaternius",
       "license": "CC0-1.0",
       "note": "tuck jump take-off + landing, for vaulting a low obstacle"
+    },
+    {
+      "name": "BK_Walk_Bwd_Loop",
+      "length": 1.333,
+      "loop": true,
+      "kind": "edited",
+      "source": "ual1",
+      "from": "Walk_Loop",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "note": "Walk_Loop played backwards: walking backwards"
     },
     {
       "name": "Chest_Open",

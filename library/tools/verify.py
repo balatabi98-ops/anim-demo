@@ -46,12 +46,28 @@ def assign(obj, action):
         obj.animation_data.action_slot = slots[0]
 
 
-def heads(obj, frame):
+DEFORM = None  # names of bones that move the mesh; set after the GLB import
+
+
+def deform_bones(arm):
+    """Bones that carry skin weights. Helper bones (IK targets, foot-roll
+    controls) move no vertices; some rigs scale them to zero, which BVH cannot
+    store, so they are left out of the comparison."""
+    names = set()
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or not any(m.type == "ARMATURE" and m.object == arm for m in o.modifiers):
+            continue
+        used = {g.group for v in o.data.vertices for g in v.groups if g.weight > 0}
+        names |= {vg.name for vg in o.vertex_groups if vg.index in used}
+    return names & {b.name for b in arm.data.bones}
+
+
+def heads(obj, frame, only=True):
     scene = bpy.context.scene
     whole = math.floor(frame)
     scene.frame_set(whole, subframe=frame - whole)
     mw = obj.matrix_world
-    return {pb.name: (mw @ pb.head).copy() for pb in obj.pose.bones}
+    return {pb.name: (mw @ pb.head).copy() for pb in obj.pose.bones if not only or DEFORM is None or pb.name in DEFORM}
 
 
 def sample_times(length):
@@ -79,6 +95,10 @@ def main():
     fresh()
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, name + ".glb"))
     arm = armature()
+    global DEFORM
+    DEFORM = deform_bones(arm)
+    helpers = sorted(b.name for b in arm.data.bones if b.name not in DEFORM)
+    print(f"Comparing {len(DEFORM)} skin-weighted bones; left out {len(helpers)} helper bones: {', '.join(helpers) or 'none'}")
     acts = {a.name: a for a in bpy.data.actions}
     missing = [c for c in clips if c not in acts]
     if missing:
@@ -116,7 +136,8 @@ def main():
             assign(s_arm, s_acts[cname])
             start = s_acts[cname].frame_range[0]
             for t, r in ref[cname].items():
-                got = {bone_map.get(k, k): v for k, v in heads(s_arm, start + t * FPS).items()}
+                got = {bone_map.get(k, k): v for k, v in heads(s_arm, start + t * FPS, only=False).items()}
+                got = {k: v for k, v in got.items() if k in DEFORM}
                 compare({k: v for k, v in r.items() if k in got}, got, f"source {sid} {cname} t={t:.2f}", worst)
             checked += 1
         print(f"Source {sid}: {checked} clips, worst {worst[0] * 1000:.2f} mm ({worst[1]}, {worst[2]})")
@@ -131,9 +152,13 @@ def main():
             rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y", update_scene_fps=False,
             update_scene_duration=False, use_fps_scale=False)
         b = armature()
+        if c.get("scales_bones"):
+            continue  # BVH has no scale channel; the file must load, the motion is not compared
         for t, r in ref[cname].items():
             compare(r, heads(b, 1 + t * FPS), f"BVH {cname} t={t:.2f}", worst)
-    print(f"BVH: {len(clips)} clips, worst {worst[0] * 1000:.2f} mm ({worst[1]}, {worst[2]})")
+    scaled = [n for n, c in clips.items() if c.get("scales_bones")]
+    print(f"BVH: {len(clips)} clips, worst {worst[0] * 1000:.2f} mm ({worst[1]}, {worst[2]})"
+          + (f"; loaded but not compared (scale, which BVH cannot store): {', '.join(scaled)}" if scaled else ""))
     ok &= worst[0] <= TOLERANCE
 
     # FBX: the whole set, one take per clip

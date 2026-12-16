@@ -102,6 +102,34 @@
       "anim": "ClimbUp_1m_RM",
       "in_place": true,
       "note": "ClimbUp_1m with the root bone held in place (the character controller moves the body)"
+    },
+    "BK_Walk_Bwd_Loop": {
+      "source": "ual1",
+      "anim": "Walk_Loop",
+      "reverse": true,
+      "loop": true,
+      "note": "Walk_Loop played backwards: walking backwards"
+    },
+    "BK_Jog_Bwd_Loop": {
+      "source": "ual1",
+      "anim": "Jog_Fwd_Loop",
+      "reverse": true,
+      "loop": true,
+      "note": "Jog_Fwd_Loop played backwards: jogging backwards"
+    },
+    "BK_Crouch_Bwd_Loop": {
+      "source": "ual1",
+      "anim": "Crouch_Fwd_Loop",
+      "reverse": true,
+      "loop": true,
+      "note": "Crouch_Fwd_Loop played backwards: crouch-walking backwards"
+    },
+    "BK_Swim_Bwd_Loop": {
+      "source": "ual1",
+      "anim": "Swim_Fwd_Loop",
+      "reverse": true,
+      "loop": true,
+      "note": "Swim_Fwd_Loop played backwards"
     }
   },
   "composites": {

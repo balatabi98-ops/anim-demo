@@ -9,7 +9,12 @@
     "fbx": "python3 blender_fbx.py ../humans/ual_mannequin/BalaKod_Human_UAL.glb",
     "verify": "python3 verify.py ../humans/ual_mannequin",
     "test:web": "node test_threejs.mjs ../humans/ual_mannequin/BalaKod_Human_UAL.glb ../humans/ual_mannequin/clips.json",
-    "test:gltf": "node validate.mjs ../humans/ual_mannequin/BalaKod_Human_UAL.glb"
+    "test:gltf": "node validate.mjs ../humans/ual_mannequin/BalaKod_Human_UAL.glb",
+    "build:kaykit": "node build.mjs ../humans/kaykit_rig_medium/spec.json",
+    "fbx:kaykit": "python3 blender_fbx.py ../humans/kaykit_rig_medium/BalaKod_Human_KayKit.glb",
+    "verify:kaykit": "python3 verify.py ../humans/kaykit_rig_medium",
+    "test:web:kaykit": "node test_threejs.mjs ../humans/kaykit_rig_medium/BalaKod_Human_KayKit.glb ../humans/kaykit_rig_medium/clips.json",
+    "test:gltf:kaykit": "node validate.mjs ../humans/kaykit_rig_medium/BalaKod_Human_KayKit.glb"
   },
   "dependencies": {
     "@gltf-transform/core": "^4.2.0"
