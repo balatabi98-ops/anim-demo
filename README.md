@@ -15,7 +15,9 @@ A [Bala Kod](#қазақша) project. Code is MIT, all animations and models ar
 | `library/animals/` | Animal sets (coming next) | |
 | [`addons/traversal_vault/`](addons/traversal_vault/README.md) | Vault and mantle system for `CharacterBody3D` | Godot 4 |
 | [`addons/ledge_hang/`](addons/ledge_hang/README.md) | Ledge grab, shimmy, climb-up with hand IK | Godot 4.6+ |
-| `scenes/lab.tscn` | Playable test arena that uses all of the above | Godot 4.7 |
+| `addons/bala_ragdoll/`, `addons/bala_destruction/` | Copies of the ragdoll and destruction packages used by the test game | Godot 4.3+ |
+| `scenes/menu.tscn` | Start menu: play the test game, or browse all 196 clips | Godot 4.7 |
+| `scenes/lab.tscn` | Playable test arena: traversal course plus a small test game (sword, pistol, five dummies that react and ragdoll, breakable crates, exploding barrels) | Godot 4.7 |
 
 ## More free packages
 
@@ -31,7 +33,7 @@ Each folder in `packages/` is a complete, separate project with its own README, 
 ## Quick start
 
 - **Any engine:** download `library/humans/ual_mannequin/BalaKod_Human_UAL.glb` or `library/humans/kaykit_rig_medium/BalaKod_Human_KayKit.glb` (or the `.fbx`) and import it. Every clip is a separate animation. See [library/README.md](library/README.md) for Unity, Unreal, Blender and Godot steps.
-- **Godot lab:** open `project.godot` in Godot 4.7+, press F5. Details (in Kazakh) are in [GODOT_LAB.md](GODOT_LAB.md).
+- **Godot lab:** open `project.godot` in Godot 4.7+, press F5 and pick Play or All animations. Controls and details (in Kazakh) are in [GODOT_LAB.md](GODOT_LAB.md).
 
 ## Licenses
 
@@ -45,6 +47,7 @@ Each folder in `packages/` is a complete, separate project with its own README, 
 
 - `library/` ішінде екі кейіпкер жинағы бар: адам манекені (101 анимация) және KayKit кейіпкері (95 анимация: бүйірлей жүгіру, секіріп жалтару, нысанаға алу, ату, оқ салу, қылыш пен балта, қалқан, сиқыр, жату, отыру, соққы алу, өлу). Барлығы **GLB, FBX және BVH** пішімдерінде. Оларды Blender, Unity, Unreal, Godot, three.js және басқа бағдарламалар ашады.
 - `addons/` ішінде Godot 4-ке арналған екі жүйе бар: кедергіден секіріп өту (vault, mantle) және жиекке асылу.
+- Godot жобасын ашып F5 бассаңыз, мәзір шығады: сынақ ойыны (қылыш, тапанша, бес манекен, жарылатын бөшкелер) немесе 196 анимацияны бір-бірлеп қарау.
 - `packages/` ішінде тағы төрт тегін пакет бар, әрқайсысы өз алдына толық жоба:
   - `godot-kazakh-fonts`: Godot 4 үшін қазақ қаріптері (42 әріп, латын 2021, төте, ₸).
   - `kaz-alipbi`: кирилл, латын 2021 және төте жазуы арасында мәтін аударғыш (Python және Godot).

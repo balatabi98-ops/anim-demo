@@ -21,8 +21,8 @@ var auto_get_up := true
 var _characters: Array[CharacterBody3D] = []
 var _camera: Camera3D
 var _cam_yaw := 0.0
-var _cam_pitch := -0.32
-var _cam_dist := 7.5
+var _cam_pitch := -0.26
+var _cam_dist := 6.2
 var _cam_target := Vector3(0, 0.9, 0)
 var _label: Label
 var _status: Label
@@ -90,7 +90,7 @@ func _build_world() -> void:
 	# A few loose crates and a low wall to fall over.
 	for i in 5:
 		var crate := _make_box(Vector3(0.6, 0.6, 0.6), Color(0.62, 0.45, 0.25), 12.0)
-		crate.position = Vector3(-3.5 + i * 0.05, 0.3 + i * 0.6, 3.2)
+		crate.position = Vector3(-4.6 + i * 0.05, 0.3 + i * 0.6, -1.5)
 		crate.rotation.y = i * 0.3
 		add_child(crate)
 		_boxes.append(crate)
@@ -108,7 +108,7 @@ func _build_world() -> void:
 	wmat.albedo_color = Color(0.4, 0.4, 0.43)
 	wall_mesh.material_override = wmat
 	wall.add_child(wall_mesh)
-	wall.position = Vector3(2.5, 0.35, 3.0)
+	wall.position = Vector3(3.8, 0.35, -2.6)
 	add_child(wall)
 
 	_camera = Camera3D.new()
@@ -153,11 +153,20 @@ func _spawn_characters() -> void:
 
 
 func _on_settled(r: BalaRagdoll) -> void:
-	if not auto_get_up:
-		return
-	await get_tree().create_timer(1.5).timeout
-	if is_instance_valid(r) and r.state == BalaRagdoll.State.SETTLED and auto_get_up:
-		r.recover()
+	r.set_meta("settled_for", 0.0)
+
+
+# Characters that have lain still for a moment get up again (when auto get up is on).
+func _physics_process(delta: float) -> void:
+	for ch in _characters:
+		var r: BalaRagdoll = ch.get_node("BalaRagdoll")
+		if r.state != BalaRagdoll.State.SETTLED:
+			continue
+		var t: float = r.get_meta("settled_for", 0.0) + delta
+		r.set_meta("settled_for", t)
+		if auto_get_up and t >= 1.5:
+			r.set_meta("settled_for", 0.0)
+			r.recover()
 
 
 # ------------------------------------------------------------------ UI
@@ -306,7 +315,7 @@ func _run_screenshot_sequence(folder: String) -> void:
 	await _shot(folder, "01_standing")
 	# Flinch: shoot the left arm of the first character.
 	var r0: BalaRagdoll = _characters[2].get_node("BalaRagdoll")
-	r0.hit((_characters[2].global_position - _camera.global_position).normalized() * 60.0, Vector3.INF, &"LeftLowerArm")
+	r0.hit((_characters[2].global_position - _camera.global_position).normalized() * 60.0, Vector3.INF, r0.get_bone_for_role("l_lower_arm"))
 	await _wait(0.12)
 	await _shot(folder, "02_flinch")
 	knock_all_down()

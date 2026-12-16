@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/bala_destruction/explosion.gd" id="1_tsr2e"]
+[ext_resource type="AudioStream" path="res://props/explosion.wav" id="2_nnrtb"]
+
+[node name="BarrelExplosion" type="Node3D" unique_id=1589151023]
+script = ExtResource("1_tsr2e")
+radius = 4.0
+damage = 70.0
+delay = 0.12
+sound = ExtResource("2_nnrtb")

@@ -62,6 +62,9 @@ enum SettleMode {
 @export_group("Hits")
 ## Start the ragdoll with the character's current velocity (running, falling ...).
 @export var inherit_velocity := true
+## Small push (m/s) that bends the knees when a standing character goes limp,
+## so it collapses instead of staying folded over on straight legs. 0 = off.
+@export_range(0.0, 5.0, 0.1, "suffix:m/s") var knee_buckle := 1.0
 ## Seconds a partial "flinch" ragdoll lasts on hit().
 @export_range(0.05, 3.0, 0.05, "suffix:s") var hit_reaction_time := 0.5
 ## How strongly physics shows during a flinch (0 = invisible, 1 = fully physical).
@@ -100,6 +103,10 @@ enum SettleMode {
 ## Caps how fast (rad/s) any body part may spin. Keeps light parts (hands, feet,
 ## head) from whipping around when the solver struggles. 0 = no cap.
 @export_range(0.0, 200.0, 1.0, "suffix:rad/s") var max_angular_speed := 25.0
+## Calms the ragdoll down when a joint is pulled apart (the physics solver can
+## blow up in rare tangles). The body keeps moving as a whole, so it is not
+## visible, but the arms and legs snap back instead of flying off.
+@export var joint_guard := true
 
 static var _active: Array = []
 # collider instance id -> WeakRef(BalaRagdoll). Kept out of node metadata so
@@ -125,6 +132,11 @@ var _anim_was_playing := false
 var _ready_done := false
 var _pending_velocity := Vector3.ZERO
 var _pending_frames := 0
+var _guard: Array = []    # [body, parent body, rest transform relative to the parent bone], parents first
+var _guard_limit := 0.15  # skeleton units
+var _guard_velocity := Vector3.ZERO  # average velocity while all joints were whole
+var _guard_hits := 0  # how many times the guard stepped in (for tests and debugging)
+var _guard_cooldown := 0.0
 
 
 # ------------------------------------------------------------------ lifecycle
@@ -178,6 +190,7 @@ func _setup() -> void:
 		if d < best_depth:
 			best_depth = d
 			_root_body = pb
+	_build_guard()
 	# Collision exceptions are runtime-only, so they are set here.
 	if character_body:
 		_by_collider[character_body.get_instance_id()] = weakref(self)
@@ -233,6 +246,7 @@ func ragdoll(impulse := Vector3.ZERO, hit_position := Vector3.INF, bone_name: St
 	_pause_animation(true)
 	_sim.influence = 1.0
 	_sim.active = true
+	_rebuild_joints()
 	_sim.physical_bones_start_simulation()
 	_pending_velocity = Vector3.ZERO
 	_pending_frames = 0
@@ -244,6 +258,9 @@ func ragdoll(impulse := Vector3.ZERO, hit_position := Vector3.INF, bone_name: St
 			_pending_velocity = v
 			_pending_frames = 2
 			_push_velocity(v)
+	_buckle_knees(carried)
+	_guard_velocity = carried
+	_guard_cooldown = 0.0
 	_apply_impulse(impulse, hit_position, bone_name)
 	state = State.RAGDOLL
 	_time = 0.0
@@ -398,6 +415,16 @@ func get_body_for_bone(bone_name: StringName) -> PhysicalBone3D:
 	return null
 
 
+## Name of the skeleton bone found for a body part, so code works on any rig.
+## Roles: "hips", "neck", "head", "l_upper_arm", "l_lower_arm", "l_hand",
+## "l_upper_leg", "l_lower_leg", "l_foot" (and the same with "r_").
+## Returns &"" when the rig has no such bone.
+func get_bone_for_role(role: String) -> StringName:
+	if not skeleton or not _map.has(role) or _map[role] is Array or int(_map[role]) == -1:
+		return &""
+	return skeleton.get_bone_name(int(_map[role]))
+
+
 func get_physical_bones() -> Array[PhysicalBone3D]:
 	return _bones
 
@@ -482,6 +509,8 @@ func _physics_process(delta: float) -> void:
 					var w := pb.angular_velocity
 					if w.length_squared() > w_max2:
 						pb.angular_velocity = w.normalized() * max_angular_speed
+			if joint_guard:
+				_check_joints(delta)
 			_settle_timer = 0.0 if moving else _settle_timer + delta
 			if _settle_timer >= settle_time or (max_ragdoll_time > 0.0 and _time >= max_ragdoll_time):
 				settle()
@@ -514,6 +543,70 @@ func _physics_process(delta: float) -> void:
 				_hold.active = false
 				state = State.ANIMATED
 				recovered.emit()
+
+
+func _build_guard() -> void:
+	_guard.clear()
+	var height := 0.0
+	for pb in _bones:
+		var id := pb.get_bone_id()
+		height = maxf(height, skeleton.get_bone_global_rest(id).origin.y)
+		var pid := skeleton.get_bone_parent(id)
+		while pid != -1 and not _bone_body.has(pid):
+			pid = skeleton.get_bone_parent(pid)
+		if pid == -1:
+			continue
+		var rel := skeleton.get_bone_global_rest(pid).affine_inverse() * skeleton.get_bone_global_rest(id)
+		_guard.append([pb, _bone_body[pid], rel, BalaRagdollBuilder._depth(skeleton, id)])
+	_guard.sort_custom(func(a, b): return a[3] < b[3])
+	# 15 cm on a 1.8 m human; scales with rigs in other units.
+	_guard_limit = 0.15 * maxf(height, 0.01) / 1.6
+
+
+## If a joint is torn apart, give every body the ragdoll's average velocity so
+## the solver can pull the parts back together instead of feeding the blow-up.
+func _check_joints(delta: float) -> void:
+	_guard_cooldown -= delta
+	var torn := false
+	for g in _guard:
+		var expected: Vector3 = _bone_global(g[1]) * (g[2] as Transform3D).origin
+		if expected.distance_squared_to(_bone_global(g[0]).origin) > _guard_limit * _guard_limit:
+			torn = true
+			break
+	var p := Vector3.ZERO
+	var m := 0.0
+	for pb in _bones:
+		p += pb.linear_velocity * pb.mass
+		m += pb.mass
+	var avg := p / maxf(m, 0.001)
+	if not torn:
+		_guard_velocity = avg
+		return
+	# Right after a fix, a part pressed into the floor may still be a little
+	# off; the joints pull it back by themselves.
+	if _guard_cooldown > 0.0:
+		return
+	_guard_cooldown = 0.25
+	_guard_hits += 1
+	# Put every torn part back on its joint (parents first, so a whole limb
+	# follows), in its rest bend; the solver cannot recover a joint that is
+	# far apart or flipped over.
+	var sk_xf := skeleton.global_transform
+	for g in _guard:
+		var child: PhysicalBone3D = g[0]
+		var want := _bone_global(g[1]) * (g[2] as Transform3D)
+		if want.origin.distance_squared_to(_bone_global(child).origin) > _guard_limit * _guard_limit * 0.25:
+			var xf := sk_xf * want * child.body_offset
+			# Through the server: a node transform set on a simulating bone is
+			# overwritten by the physics state.
+			PhysicsServer3D.body_set_state(child.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, xf)
+			child.global_transform = xf
+	# A blow-up adds energy, so go back to the speed from before it.
+	var v := _guard_velocity if _guard_velocity.length_squared() < avg.length_squared() else avg
+	for pb in _bones:
+		PhysicsServer3D.body_set_state(pb.get_rid(), PhysicsServer3D.BODY_STATE_SLEEPING, false)
+		pb.linear_velocity = v
+		pb.angular_velocity = Vector3.ZERO
 
 
 func _wake() -> void:
@@ -576,6 +669,31 @@ func _distance_to_body(pb: PhysicalBone3D, p: Vector3) -> float:
 	var a := xf.origin - axis * half
 	var b := xf.origin + axis * half
 	return Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p)
+
+
+## Rebuilds every joint with the bodies in the rest pose, the pose the joint
+## limits are measured from. A scene saved with a posed skeleton can load with
+## joints built from mismatched transforms, which pulls the forearms off on the
+## first physics step. Changing the joint type rebuilds the joint but resets
+## its settings, so they are copied back. The simulation start then moves the
+## bodies to the animated pose.
+func _rebuild_joints() -> void:
+	var sk_xf := skeleton.global_transform
+	for pb in _bones:
+		pb.global_transform = sk_xf * skeleton.get_bone_global_rest(pb.get_bone_id()) * pb.body_offset
+	for pb in _bones:
+		var jt := pb.joint_type
+		if jt == PhysicalBone3D.JOINT_TYPE_NONE:
+			continue
+		var saved := {}
+		for prop in pb.get_property_list():
+			var n: String = prop.name
+			if n.begins_with("joint_constraints/"):
+				saved[n] = pb.get(n)
+		pb.joint_type = PhysicalBone3D.JOINT_TYPE_NONE
+		pb.joint_type = jt
+		for n in saved:
+			pb.set(n, saved[n])
 
 
 ## Where the body is now, simulated or following the animation.
@@ -644,6 +762,24 @@ func _push(pb: PhysicalBone3D, impulse: Vector3, hit_position: Vector3) -> void:
 			body.apply_impulse(share, offset)
 		else:
 			body.apply_central_impulse(share)
+
+
+## Knees forward, hips down: a limp body folds at the knees like a real one.
+## Velocities are set (not added): right after the switch to physics the
+## bodies can still report an old, meaningless speed.
+func _buckle_knees(carried: Vector3) -> void:
+	if knee_buckle <= 0.0:
+		return
+	var basis := skeleton.global_transform.basis.orthonormalized()
+	var fwd := (basis * _rig_forward).normalized()
+	var up := (basis * _rig_up).normalized()
+	for role in ["l_upper_leg", "r_upper_leg", "l_lower_leg", "r_lower_leg"]:
+		var id: int = _map.get(role, -1)
+		if id != -1 and _bone_body.has(id):
+			var pb: PhysicalBone3D = _bone_body[id]
+			pb.linear_velocity = carried + fwd * knee_buckle
+	if _root_body:
+		_root_body.linear_velocity = carried - up * knee_buckle
 
 
 func _push_velocity(v: Vector3) -> void:

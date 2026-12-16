@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Рэгдолл сынағы: «Оқ ату» (кейіпкер құлайды) және «Жарылыс» батырмалары,
+## Рэгдолл сынағы: «Маған оқ» (кейіпкер құлайды) және «Маған жарылыс» батырмалары,
 ## пернетақтада G (оқ), V (жеңіл соққы), B (жарылыс).
 ## Ragdoll test buttons: Shot (knock down) and Explosion; keys G, V (flinch), B.
 
@@ -18,15 +18,15 @@ func _ready() -> void:
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
-	box.add_child(_button("Shot", "Оқ ату", shoot_player))
-	box.add_child(_button("Blast", "Жарылыс", blast_near_player))
+	box.add_child(_button("Shot", "Маған оқ", shoot_player))
+	box.add_child(_button("Blast", "Маған жарылыс", blast_near_player))
 
 
 func _button(node_name: String, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.name = node_name
 	b.text = text
-	b.custom_minimum_size = Vector2(170, 64)
+	b.custom_minimum_size = Vector2(200, 60)
 	b.add_theme_font_size_override("font_size", 24)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_to_group("touch_passthrough")

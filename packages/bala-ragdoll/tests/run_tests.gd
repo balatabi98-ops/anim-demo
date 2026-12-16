@@ -3,7 +3,11 @@ extends SceneTree
 ##   godot --headless --path . -s res://tests/run_tests.gd
 ## Exit code 0 = all passed. Prints a PASS/FAIL line per check.
 
-const CHARACTER := "res://examples/character.tscn"
+## Which character the tests use. Default: the example mannequin. The test rig
+## (tests/fixtures/box_character.tscn, simple named bones) is run with
+## BALA_CHARACTER=res://tests/fixtures/box_character.tscn
+var CHARACTER := "res://examples/character.tscn"
+const BOX_CHARACTER := "res://tests/fixtures/box_character.tscn"
 
 var _fails := 0
 var _passes := 0
@@ -16,12 +20,15 @@ func _initialize() -> void:
 	var tests := [
 		"test_bone_map_mannequin", "test_bone_map_conventions", "test_build_detail_levels",
 		"test_bodies_match_rest_pose", "test_full_ragdoll_falls_and_settles", "test_impulse_direction",
-		"test_inherit_velocity", "test_hit_reaction_partial", "test_recover_blends_back",
+		"test_inherit_velocity", "test_gentle_collapse", "test_hit_reaction_partial", "test_recover_blends_back",
 		"test_budget_limits_active", "test_sleep_wake_on_hit", "test_freeze_mode", "test_explode",
-		"test_from_collider_and_hitboxes", "test_joint_limits", "test_scaled_character",
+		"test_from_collider_and_hitboxes", "test_joint_limits", "test_joint_guard", "test_scaled_character",
 		"test_generic_rig", "test_saved_scene_build", "test_reset_and_reuse", "test_demo_scene",
 		"test_performance",
 	]
+	if OS.get_environment("BALA_CHARACTER") != "":
+		CHARACTER = OS.get_environment("BALA_CHARACTER")
+	print("Character: " + CHARACTER)
 	var only := OS.get_environment("BALA_TEST")
 	if only != "":
 		tests = Array(only.split(","))
@@ -77,6 +84,17 @@ func spawn(pos := Vector3.ZERO, props := {}) -> CharacterBody3D:
 
 func rag(ch: Node) -> BalaRagdoll:
 	return ch.get_node("BalaRagdoll")
+
+
+## Name of the bone the ragdoll found for a role ("head", "l_hand" ...), so the
+## tests work on any rig.
+func B(r: BalaRagdoll, role: String) -> StringName:
+	return r.skeleton.get_bone_name(r._map[role])
+
+
+## Rest pose basis of a bone in skeleton space.
+func rest_basis(r: BalaRagdoll, role: String) -> Basis:
+	return r.skeleton.get_bone_global_rest(r._map[role]).basis.orthonormalized()
 
 
 func frames(n: int) -> void:
@@ -152,15 +170,23 @@ func test_bone_map_mannequin() -> void:
 	var map := r._map
 	check(BalaRagdollBoneMap.is_humanoid(map), "mannequin detected as humanoid")
 	var sk := r.skeleton
+	var box := CHARACTER == BOX_CHARACTER
 	var expect := {"hips": "Hips", "head": "Head", "neck": "Neck", "l_upper_arm": "LeftUpperArm", "r_lower_arm": "RightLowerArm",
-		"l_hand": "LeftHand", "l_upper_leg": "LeftUpperLeg", "r_lower_leg": "RightLowerLeg", "l_foot": "LeftFoot", "r_toes": "RightToes"}
+		"l_hand": "LeftHand", "l_upper_leg": "LeftUpperLeg", "r_lower_leg": "RightLowerLeg", "l_foot": "LeftFoot", "r_toes": "RightToes"} if box else {"hips": "DEF-hips", "head": "DEF-head", "neck": "DEF-neck",
+		"l_upper_arm": "DEF-upper_arm.L", "r_lower_arm": "DEF-forearm.R", "l_hand": "DEF-hand.L", "l_upper_leg": "DEF-thigh.L",
+		"r_lower_leg": "DEF-shin.R", "l_foot": "DEF-foot.L", "r_toes": "DEF-toe.R"}
 	var ok := true
 	for role in expect:
 		if map[role] == -1 or sk.get_bone_name(map[role]) != expect[role]:
 			ok = false
 			print("   role %s -> %s" % [role, sk.get_bone_name(map[role]) if map[role] != -1 else "-"])
 	check(ok, "every role mapped to the right bone")
-	check((map.spine as Array).size() == 2, "spine chain = Spine, Chest")
+	check(r.get_bone_for_role("l_lower_arm") == StringName(expect.r_lower_arm).replace("Right", "Left").replace(".R", ".L") \
+			and r.get_bone_for_role("spine") == &"" and r.get_bone_for_role("tail") == &"", "get_bone_for_role() names the bone for a body part")
+	if box:
+		check((map.spine as Array).size() == 2, "spine chain = Spine, Chest")
+	else:
+		check((map.spine as Array).size() == 3, "spine chain = DEF-spine.001 .. .003")
 
 
 func test_bone_map_conventions() -> void:
@@ -284,7 +310,7 @@ func test_full_ragdoll_falls_and_settles() -> void:
 	var ch := spawn()
 	await frames(10)
 	var r := rag(ch)
-	var head := watch_bone(r.skeleton, "Head")
+	var head := watch_bone(r.skeleton, B(r, "head"))
 	var settled := [false]
 	r.ragdoll_settled.connect(func(): settled[0] = true)
 	r.ragdoll(Vector3(0, 0, -40), ch.global_position + Vector3(0, 1.4, 0))
@@ -340,6 +366,24 @@ func test_inherit_velocity() -> void:
 	check((r2.get_ragdoll_position() - q0).z < moved.z * 0.6, "inherit_velocity=false drops it")
 
 
+func test_gentle_collapse() -> void:
+	# A weak push or none at all must still end lying down, not folded over on
+	# straight legs (knee_buckle). Same start as a character that just got up.
+	var low := []
+	for i in 8:
+		var start := Vector3(i * 4.0 - 14.0, 0, 60)
+		var ch := spawn(start)
+		await frames(20 + i * 3)
+		var r := rag(ch)
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
+		r.ragdoll(dir * (0.0 if i % 4 == 0 else 15.0))
+		await frames(120)
+		low.append(r.get_ragdoll_position().y)
+		ch.queue_free()
+	var worst: float = low.max()
+	check(worst < 0.5, "8 gentle deaths all end lying down (highest hips %.2f m)" % worst)
+
+
 func test_hit_reaction_partial() -> void:
 	var ch := spawn()
 	await frames(10)
@@ -347,15 +391,16 @@ func test_hit_reaction_partial() -> void:
 	var sk := r.skeleton
 	var started := [&""]
 	r.hit_reaction_started.connect(func(b): started[0] = b)
-	var hand := watch_bone(sk, "LeftHand")
+	var hand := watch_bone(sk, B(r, "l_hand"))
 	await frames(2)
 	var hand_before: Vector3 = hand.pose.origin
-	r.hit(Vector3(0, 0, -15), Vector3.INF, &"LeftLowerArm")
+	r.hit(Vector3(0, 0, -15), Vector3.INF, B(r, "l_lower_arm"))
 	check(r.state == BalaRagdoll.State.HIT_REACTION, "hit() while alive starts a flinch")
 	var sim_ok := true
 	for pb in r.get_physical_bones():
 		var role: String = pb.get_meta(&"bala_role")
-		var should := role in ["upper_arm", "lower_arm", "hand"] and pb.name.contains("Left")
+		var left_arm := [r._map.l_upper_arm, r._map.l_lower_arm, r._map.l_hand]
+		var should := role in ["upper_arm", "lower_arm", "hand"] and pb.get_bone_id() in left_arm
 		if pb.is_simulating_physics() != should:
 			sim_ok = false
 			print("   %s simulating=%s" % [pb.name, pb.is_simulating_physics()])
@@ -387,7 +432,7 @@ func test_recover_blends_back() -> void:
 	var ch := spawn(Vector3(3, 0, 3))
 	await frames(10)
 	var r := rag(ch)
-	var head := watch_bone(r.skeleton, "Head")
+	var head := watch_bone(r.skeleton, B(r, "head"))
 	r.ragdoll(Vector3(30, 0, 0), ch.global_position + Vector3(0, 1.3, 0))
 	await frames(150)
 	r.settle()
@@ -420,7 +465,7 @@ func test_recover_blends_back() -> void:
 	# The same character can die again after getting up.
 	r.ragdoll(Vector3(0, 0, 20))
 	await frames(60)
-	check(r.get_ragdoll_position().y < 0.5, "can ragdoll again after recovering")
+	check(r.get_ragdoll_position().y < 0.5, "can ragdoll again after recovering (hips y=%.2f)" % r.get_ragdoll_position().y)
 
 
 func test_budget_limits_active() -> void:
@@ -509,10 +554,11 @@ func test_from_collider_and_hitboxes() -> void:
 	check(BalaRagdoll.from_collider(r.get_physical_bones()[3]) == r, "from_collider(physical bone) finds it")
 	check(BalaRagdoll.from_collider(_world) == null, "from_collider(other) is null")
 	var space := _world.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(Vector3(0, 1.69, 45), Vector3(0, 1.69, 35), 1)
+	var hy := r.get_body_for_bone(B(r, "head")).global_position.y
+	var q := PhysicsRayQueryParameters3D.create(Vector3(0, hy, 45), Vector3(0, hy, 35), 1)
 	var res := space.intersect_ray(q)
-	check(not res.is_empty() and res.collider is PhysicalBone3D and (res.collider as PhysicalBone3D).bone_name == "Head", "keep_hitboxes: raycast hits the Head hitbox")
-	var q2 := PhysicsRayQueryParameters3D.create(Vector3(5, 1.69, 45), Vector3(5, 1.69, 35), 1)
+	check(not res.is_empty() and res.collider is PhysicalBone3D and (res.collider as PhysicalBone3D).bone_name == B(r, "head"), "keep_hitboxes: raycast hits the head hitbox")
+	var q2 := PhysicsRayQueryParameters3D.create(Vector3(5, hy, 45), Vector3(5, hy, 35), 1)
 	check(space.intersect_ray(q2).is_empty(), "keep_hitboxes=false: no hitboxes while animated (cheap)")
 
 
@@ -530,32 +576,66 @@ func test_joint_limits() -> void:
 		await frames(3)
 		var r := rag(ch)
 		var sk := r.skeleton
+		# Rest frames, so the angles work for rigs whose bones are rotated (Rigify, Mixamo ...).
+		var rb := {}
+		for role in ["l_upper_leg", "l_lower_leg", "r_upper_leg", "r_lower_leg", "l_upper_arm", "l_lower_arm", "r_upper_arm", "r_lower_arm"]:
+			rb[role] = rest_basis(r, role)
 		var imp := Vector3(rng.randf_range(-1, 1), rng.randf_range(0, 0.6), rng.randf_range(-1, 1)).normalized() * rng.randf_range(30, 120)
 		r.ragdoll(imp, start + Vector3(0, rng.randf_range(0.3, 1.6), 0))
 		for i in 150:
 			await physics_frame
 			if i > 3:
 				worst_gap = maxf(worst_gap, _max_gap(r))
-			for side in ["Left", "Right"]:
-				var thigh := r._bone_global(r.get_body_for_bone(side + "UpperLeg"))
-				var shin := r._bone_global(r.get_body_for_bone(side + "LowerLeg"))
-				# Knee flexion = shin rotating backwards about the thigh's X axis.
+			for s in ["l", "r"]:
+				var thigh := r._bone_global(r.get_body_for_bone(B(r, s + "_upper_leg")))
+				var shin := r._bone_global(r.get_body_for_bone(B(r, s + "_lower_leg")))
+				# Knee flexion = shin swinging from straight down towards the back (-Z),
+				# measured in the thigh's own frame.
+				var t0: Basis = rb[s + "_upper_leg"]
+				var s0: Basis = rb[s + "_lower_leg"]
 				var rel := thigh.basis.orthonormalized().inverse() * shin.basis.orthonormalized()
-				var knee := rad_to_deg(atan2(-(rel * Vector3.DOWN).z, -(rel * Vector3.DOWN).y))
+				var v := rel * (s0.inverse() * Vector3.DOWN)
+				var knee := rad_to_deg(atan2(v.dot(t0.inverse() * Vector3.FORWARD), v.dot(t0.inverse() * Vector3.DOWN)))
 				worst_knee = minf(worst_knee, knee)
 				max_knee = maxf(max_knee, knee)
-				var ua := r._bone_global(r.get_body_for_bone(side + "UpperArm"))
-				var la := r._bone_global(r.get_body_for_bone(side + "LowerArm"))
+				var ua := r._bone_global(r.get_body_for_bone(B(r, s + "_upper_arm")))
+				var la := r._bone_global(r.get_body_for_bone(B(r, s + "_lower_arm")))
+				var u0: Basis = rb[s + "_upper_arm"]
+				var l0: Basis = rb[s + "_lower_arm"]
 				var rel2 := ua.basis.orthonormalized().inverse() * la.basis.orthonormalized()
-				var out := Vector3.RIGHT if side == "Left" else Vector3.LEFT
-				var d := rel2 * out
+				var out := Vector3.RIGHT if s == "l" else Vector3.LEFT
+				var d := rel2 * (l0.inverse() * out)
 				# Elbow: forearm must not bend backwards (towards -Z) past straight.
-				var back := rad_to_deg(atan2(-d.z, d.dot(out)))
-				worst_elbow = maxf(worst_elbow, back)
+				var back := rad_to_deg(atan2(d.dot(u0.inverse() * Vector3.FORWARD), d.dot(u0.inverse() * out)))
+				# A forearm folded flat onto the upper arm reads as +-180 deg, so
+				# only half-open arms count (a real backward bend passes 30-120 deg first).
+				if d.dot(u0.inverse() * out) > -0.5:
+					worst_elbow = maxf(worst_elbow, back)
 		ch.queue_free()
 	check(worst_knee > -30.0, "knees never bend backwards more than 30 deg (worst %.1f deg, max flex %.0f)" % [worst_knee, max_knee])
 	check(worst_elbow < 30.0, "elbows never bend backwards more than 30 deg (worst %.1f deg)" % worst_elbow)
 	check(worst_gap < 0.25, "joints never tear apart in 10 hard falls (worst gap %.3f m)" % worst_gap)
+
+
+func test_joint_guard() -> void:
+	# Tear an arm off by force (what a physics blow-up looks like): the guard
+	# must put it back on its joint and stop the parts flying away.
+	var ch := spawn(Vector3(20, 0, -20))
+	await frames(5)
+	var r := rag(ch)
+	r.ragdoll(Vector3(0, 0, -30))
+	await frames(20)
+	var arm := r.get_body_for_bone(B(r, "l_lower_arm"))
+	var xf := arm.global_transform
+	xf.origin += Vector3(0, 2.0, 1.5)
+	PhysicsServer3D.body_set_state(arm.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, xf)
+	arm.linear_velocity = Vector3(0, 40, 0)
+	await frames(2)
+	await frames(8)
+	check(r._guard_hits >= 1, "the guard noticed the torn arm (%d)" % r._guard_hits)
+	check(_max_gap(r) < 0.1, "every joint whole again after 10 frames (gap %.3f m)" % _max_gap(r))
+	check(max_body_spread(r) < 1.3, "nothing flew off (spread %.2f m)" % max_body_spread(r))
+	ch.queue_free()
 
 
 func test_scaled_character() -> void:
@@ -567,9 +647,14 @@ func test_scaled_character() -> void:
 		if not pb.global_transform.basis.get_scale().is_equal_approx(Vector3.ONE):
 			ok = false
 	check(ok, "bodies stay unscaled on a 2x character")
-	var head := r.get_body_for_bone("Head")
+	var ch1 := spawn(Vector3(-30, 0, 20))
+	await frames(5)
+	var r1 := rag(ch1)
+	var r_small: float = (r1.get_body_for_bone(B(r1, "head")).get_child(0).shape as SphereShape3D).radius
+	ch1.queue_free()
+	var head := r.get_body_for_bone(B(r, "head"))
 	var sphere: SphereShape3D = head.get_child(0).shape
-	check(absf(sphere.radius - 0.234) < 0.03, "head sphere scaled with the character (r=%.3f)" % sphere.radius)
+	check(absf(sphere.radius - 2.0 * r_small) < 0.01, "head sphere scaled with the character (r=%.3f, 1x %.3f)" % [sphere.radius, r_small])
 	r.ragdoll()
 	await frames(150)
 	check(lowest_body_y(r) > -0.05 and r.get_ragdoll_position().y < 1.0, "2x character falls and lies on the floor")
@@ -613,7 +698,7 @@ func test_saved_scene_build() -> void:
 	_world.remove_child(ch)
 	var packed := PackedScene.new()
 	check(packed.pack(ch) == OK, "scene packs")
-	var path := "user://bala_saved_character.tscn"
+	var path := "user://bala_saved_character_%d.tscn" % OS.get_process_id()
 	check(ResourceSaver.save(packed, path) == OK, "scene saves")
 	ch.free()
 	var loaded: Node3D = (ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()
@@ -630,7 +715,7 @@ func test_saved_scene_build() -> void:
 	check(hinge_ok, "joint limits were saved")
 	r2.ragdoll()
 	await frames(90)
-	check(r2.state == BalaRagdoll.State.RAGDOLL and r2.get_ragdoll_position().y < 0.5 and lowest_body_y(r2) > -0.05, "saved ragdoll works")
+	check(r2.state == BalaRagdoll.State.RAGDOLL and r2.get_ragdoll_position().y < 0.5 and lowest_body_y(r2) > -0.05, "saved ragdoll works (state %d, hips y %.2f, lowest %.2f)" % [r2.state, r2.get_ragdoll_position().y, lowest_body_y(r2)])
 	if OS.get_environment("BALA_KEEP") == "":
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 

@@ -24,7 +24,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/traversal_vault/plugin.cfg", "res://addons/ledge_hang/plugin.cfg", "res://addons/bala_ragdoll/plugin.cfg")
+enabled=PackedStringArray("res://addons/traversal_vault/plugin.cfg", "res://addons/ledge_hang/plugin.cfg", "res://addons/bala_ragdoll/plugin.cfg", "res://addons/bala_destruction/plugin.cfg")
 
 [input_devices]
 

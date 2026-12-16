@@ -4,6 +4,9 @@ extends CharacterBody3D
 ## Lab character: locomotion + jump/land + TraversalVault integration.
 
 signal state_changed(state: StringName)
+signal weapon_changed(weapon: StringName)
+## Тапаншадан атылды; target - тиген нысан (не null). A pistol shot; target is what it hit.
+signal shot_fired(target: Node)
 
 @export_group("Movement")
 ## Жылдамдықтар анимациялардың табиғи жылдамдығына жақын таңдалған (аяқ сырғымайды).
@@ -70,7 +73,15 @@ signal state_changed(state: StringName)
 @export_range(0.0, 1.0) var attack_move_scale := 0.15
 ## Соққы аяқталуына осынша үлес қалғанда келесі басу комбоны жалғастырады.
 ## Press again in the last part of a hit (this fraction) to chain the next one.
-@export_range(0.0, 1.0) var combo_window := 0.7
+@export_range(0.0, 1.0) var combo_window := 0.9
+@export_group("Weapons")
+## Тапаншаның оқ сыйымдылығы және атыс аралығы. Pistol magazine and time between shots.
+@export var magazine_size := 8
+@export var fire_interval := 0.3
+@export var gun_range := 60.0
+## Жұдырық пен қылыштың жететін қашықтығы (м). Melee reach for fists and sword.
+@export var fist_reach := 1.35
+@export var sword_reach := 2.1
 @export_group("Ragdoll")
 ## Құлап, денесі тынышталған соң осынша секундтан кейін өзі тұрады (0 = өзі тұрмайды).
 ## Get up by itself this long after the body comes to rest (0 = never by itself).
@@ -133,8 +144,37 @@ var _attack_step := 0 # 0 = соққы жоқ, 1..3 = комбоның қай с
 var _attack_timer := 0.0
 var _attack_len := 0.0
 var _attack_queued := false
+var _hit_pending := false
+var _hit_done_time := 0.0
 
-const ATTACK_ANIMS := [&"punch_jab", &"punch_cross", &"hook_full"]
+const FISTS := &"fists"
+const SWORD := &"sword"
+const PISTOL := &"pistol"
+const WEAPON_ORDER := [&"fists", &"sword", &"pistol"]
+## Әр қарудың комбосы: [күй, анимация, соққы сәті (с), күші].
+## Соққы сәті - анимациядағы қолдың ең жылдам қозғалған кезі (tools/_probe.gd өлшеді).
+## Combo per weapon: [state, clip, strike time (s), power]. Strike time is where the
+## hand moves fastest in the clip. Power: 1 light, 2 medium, 3+ knocks down.
+const ATTACKS := {
+	# [күй, клип, соққы сәті, күш, келесі соққы басталатын сәт (-1 = клип соңы)]
+	# [state, clip, strike time, power, time a queued next hit may start (-1 = clip end)]
+	&"fists": [[&"Attack1", &"punch_jab", 0.2, 1, -1.0], [&"Attack2", &"punch_cross", 0.2, 1, -1.0], [&"Attack3", &"hook_full", 0.24, 3, -1.0]],
+	&"sword": [[&"Sword1", &"sword_1", 0.24, 2, 0.45], [&"Sword2", &"sword_2", 0.26, 2, 0.55], [&"Sword3", &"sword_c", 0.66, 4, -1.0]],
+}
+
+var weapon: StringName = FISTS
+var _owned := {&"fists": true}
+var ammo := 0
+var _fire_cd := 0.0
+var _reload_timer := 0.0
+var _gun_blend := 0.0
+var _emote: StringName = &""
+var _emote_timer := 0.0
+var shots_fired := 0
+var melee_hits := 0
+
+var _sword_model: Node3D
+var _pistol_model: Node3D
 
 var _down_timer := 0.0 # денесі тынышталған соң өткен уақыт (time since the body settled)
 var _getup_timer := 0.0
@@ -142,6 +182,7 @@ var _getup_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("camera_look")
+	_attach_weapons()
 	_playback = anim_tree.get("parameters/playback")
 	anim_tree.set("parameters/LandSoft/dip/blend_amount", soft_land_depth)
 	anim_tree.set("parameters/Jump/tuck/blend_amount", running_jump_tuck)
@@ -184,6 +225,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
 
+	if Input.is_action_just_pressed("weapon_next") and not is_down():
+		next_weapon()
 	if ragdoll != null and ragdoll.is_ragdoll():
 		_update_ragdoll(delta)
 		return
@@ -199,6 +242,12 @@ func _physics_process(delta: float) -> void:
 
 	if traversal.is_active():
 		_face(traversal.get_direction(), delta)
+		_update_camera(delta)
+		return
+
+	_update_gun_layers(delta)
+	if _emote != &"":
+		_update_emote(delta)
 		_update_camera(delta)
 		return
 
@@ -409,6 +458,10 @@ func _update_attack(on_floor: bool, delta: float) -> void:
 	var pressed := Input.is_action_just_pressed("attack")
 	var busy := not on_floor or _sliding or _roll_timer > 0.0 or _windup > 0.0 or _slide_exit > 0.0 \
 		or (_land_timer > 0.0 and _hard_land)
+	if weapon == PISTOL:
+		_update_pistol(pressed, busy, delta)
+		return
+	var combo: Array = ATTACKS[weapon]
 	if _attack_step > 0:
 		if busy:
 			_attack_step = 0
@@ -416,8 +469,15 @@ func _update_attack(on_floor: bool, delta: float) -> void:
 			_attack_queued = false
 			return
 		_attack_timer -= delta
-		if pressed and _attack_step < ATTACK_ANIMS.size() and _attack_timer < _attack_len * combo_window:
+		if _hit_pending and _attack_len - _attack_timer >= _hit_done_time:
+			_hit_pending = false
+			_melee_strike(combo[_attack_step - 1][3])
+		if pressed and _attack_step < combo.size() and _attack_timer < _attack_len * combo_window:
 			_attack_queued = true
+		var chain_at: float = combo[_attack_step - 1][4]
+		if _attack_queued and not _hit_pending and chain_at >= 0.0 and _attack_len - _attack_timer >= chain_at:
+			_start_attack(_attack_step + 1) # қылыш: қалпына келу бөлігін кесіп келесі шабу (cut the recovery)
+			return
 		if _attack_timer <= 0.0:
 			if _attack_queued:
 				_start_attack(_attack_step + 1)
@@ -432,13 +492,280 @@ func _update_attack(on_floor: bool, delta: float) -> void:
 
 
 func _start_attack(step: int) -> void:
+	var item: Array = ATTACKS[weapon][step - 1]
 	_attack_step = step
 	_attack_queued = false
-	_attack_len = anim_player.get_animation(ATTACK_ANIMS[step - 1]).length
+	_attack_len = anim_player.get_animation(item[1]).length
 	_attack_timer = _attack_len
-	var s := StringName("Attack%d" % step)
+	_hit_pending = true
+	_hit_done_time = item[2]
+	var s: StringName = item[0]
 	if _playback.get_current_node() == s:
 		_playback.start(s) # сол соққыны басынан қайталау (restart the same hit)
+
+
+## Соққы сәті: алдыңғы доғадағы (қылыштың айналмалы соққысы - айнала) нысандарға тиеді.
+## Strike: hits targets in front (all around for the sword's spinning cut).
+func _melee_strike(power: int) -> void:
+	var reach := sword_reach if weapon == SWORD else fist_reach
+	var fwd := _facing_dir()
+	var min_dot := -1.0 if power >= 4 else 0.35
+	var origin := global_position
+	for n in get_tree().get_nodes_in_group("hittable"):
+		var t := n as Node3D
+		if t == null or t == self:
+			continue
+		var to := t.global_position - origin
+		var dy := to.y
+		to.y = 0.0
+		var d := to.length()
+		if d > reach + 0.3 or absf(dy) > 1.2:
+			continue
+		var dir := to / d if d > 0.01 else fwd
+		if dir.dot(fwd) < min_dot:
+			continue
+		melee_hits += 1
+		var point := t.global_position + Vector3.UP * (1.5 if weapon == FISTS and power < 3 else 1.2) - dir * 0.2
+		t.take_hit(dir, power, point)
+	for n in get_tree().get_nodes_in_group("breakable"):
+		var b := n as Node3D
+		if b == null or not b.has_method("apply_damage") or b.get("is_broken"):
+			continue
+		var p: Vector3 = b.get_closest_point(origin + Vector3.UP) if b.has_method("get_closest_point") else b.global_position
+		var to2 := p - origin
+		to2.y = 0.0
+		if to2.length() > reach or (to2.length() > 0.05 and to2.normalized().dot(fwd) < min_dot):
+			continue
+		melee_hits += 1
+		b.apply_damage(10.0 * power, p, fwd * 3.0 * power)
+
+
+# ------------------------------------------------------------------ weapons
+
+## Қаруды алды (жерден). Picked up a weapon: it is equipped at once.
+func give_weapon(w: StringName) -> void:
+	_owned[w] = true
+	if w == PISTOL:
+		ammo = magazine_size
+	equip(w)
+
+
+func has_weapon(w: StringName) -> bool:
+	return _owned.has(w)
+
+
+## Қарулардың үлгілерін оң қолдың сүйегіне іледі (жасырын тұрады).
+## Hangs the weapon models on the right hand bone (hidden until equipped).
+func _attach_weapons() -> void:
+	var hand := BoneAttachment3D.new()
+	hand.name = "RightHand"
+	skeleton.add_child(hand)
+	hand.bone_name = "hand_r"
+	var mount := Node3D.new()
+	mount.name = "WeaponMount"
+	mount.transform = WeaponModels.grip_transform()
+	hand.add_child(mount)
+	_sword_model = WeaponModels.make_sword()
+	_pistol_model = WeaponModels.make_pistol()
+	for w in [_sword_model, _pistol_model]:
+		w.visible = false
+		mount.add_child(w)
+
+
+## Қолдағы қаруды ауыстыру. Equip one of the owned weapons.
+func equip(w: StringName) -> void:
+	if not _owned.has(w):
+		return
+	if w != weapon:
+		_cancel_reload()
+		_attack_step = 0
+		_attack_queued = false
+	weapon = w
+	if _sword_model:
+		_sword_model.visible = w == SWORD
+	if _pistol_model:
+		_pistol_model.visible = w == PISTOL
+	weapon_changed.emit(weapon)
+
+
+## Келесі қару (Q пернесі, «Қару» батырмасы). Cycle to the next owned weapon.
+func next_weapon() -> void:
+	var i := WEAPON_ORDER.find(weapon)
+	for k in range(1, WEAPON_ORDER.size() + 1):
+		var w: StringName = WEAPON_ORDER[(i + k) % WEAPON_ORDER.size()]
+		if _owned.has(w):
+			equip(w)
+			return
+
+
+func is_reloading() -> bool:
+	return _reload_timer > 0.0
+
+
+## Тапаншаны оқтау. Reload the pistol (R key or the button).
+func reload() -> void:
+	if weapon != PISTOL or _reload_timer > 0.0 or ammo >= magazine_size or is_down():
+		return
+	_reload_timer = anim_player.get_animation(&"pistol_reload").length
+	anim_tree.set("parameters/Move/gun_reload/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func _cancel_reload() -> void:
+	if _reload_timer > 0.0:
+		_reload_timer = 0.0
+		anim_tree.set("parameters/Move/gun_reload/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+## Тапанша: ату, оқ біткенде өзі оқтайды. Pistol: shoot, auto-reload when empty.
+func _update_pistol(pressed: bool, busy: bool, delta: float) -> void:
+	_attack_step = 0
+	_fire_cd = maxf(_fire_cd - delta, 0.0)
+	if _reload_timer > 0.0:
+		_reload_timer -= delta
+		if _reload_timer <= 0.0:
+			_reload_timer = 0.0
+			ammo = magazine_size
+		return
+	if Input.is_action_just_pressed("reload"):
+		reload()
+		return
+	if not pressed or busy or _fire_cd > 0.0:
+		return
+	if ammo <= 0:
+		reload()
+		return
+	fire()
+
+
+## Бір рет ату: оқ экранның ортасына (камера қарап тұрған жерге) ұшады.
+## Fire once, at the point under the screen centre (where the camera looks).
+func fire() -> Node:
+	if weapon != PISTOL or ammo <= 0 or _reload_timer > 0.0:
+		return null
+	ammo -= 1
+	shots_fired += 1
+	_fire_cd = fire_interval
+	if _crouched and _can_stand():
+		_crouched = false
+	var cam := get_viewport().get_camera_3d()
+	var from := global_position + Vector3.UP * 1.4
+	var dir := _facing_dir()
+	if cam != null:
+		var center := get_viewport().get_visible_rect().size * 0.5
+		from = cam.project_ray_origin(center)
+		dir = cam.project_ray_normal(center)
+	# Кейіпкер атқан жаққа бұрылады. Turn to the shot direction.
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length() > 0.01:
+		_yaw = atan2(flat.x, flat.z)
+		_apply_visual_rotation()
+	anim_tree.set("parameters/Move/gun_shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	var exclude: Array[RID] = [get_rid()]
+	if ragdoll != null:
+		for pb in ragdoll.get_physical_bones():
+			exclude.append(pb.get_rid())
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * gun_range, 1 | 4, exclude)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var muzzle := _pistol_model.get_node("Muzzle") as Node3D if _pistol_model else null
+	var muzzle_pos := muzzle.global_position if muzzle else global_position + Vector3.UP * 1.4
+	var end := from + dir * gun_range
+	var target: Node = null
+	if not hit.is_empty():
+		end = hit.position
+		target = _resolve_target(hit.collider)
+		if target != null and target.has_method("take_shot"):
+			target.take_shot(dir, end)
+		elif target != null and target.has_method("apply_damage"):
+			target.apply_damage(35.0, end, dir * 6.0)
+		elif hit.collider is RigidBody3D:
+			(hit.collider as RigidBody3D).apply_impulse(dir * 8.0, end - (hit.collider as Node3D).global_position)
+	GunFx.spawn(get_parent(), muzzle_pos, end, not hit.is_empty())
+	shot_fired.emit(target)
+	return target
+
+
+## Тиген коллайдерден иесін табу (манекен, сынатын зат). Find the owner of a collider.
+func _resolve_target(collider: Object) -> Node:
+	var n := collider as Node
+	for i in 6:
+		if n == null:
+			return null
+		if n.is_in_group("hittable") or n.is_in_group("breakable"):
+			return n
+		n = n.get_parent()
+	return null
+
+
+## Тапанша ұстағанда жоғарғы дене тапанша позасында. Upper body holds the pistol.
+func _update_gun_layers(delta: float) -> void:
+	var want := 1.0 if weapon == PISTOL else 0.0
+	_gun_blend = move_toward(_gun_blend, want, delta * 5.0)
+	anim_tree.set("parameters/Move/gun_hold/blend_amount", _gun_blend)
+
+
+## Бочка жарылысы шақырады (BalaExplosion). Barrel explosions call this.
+func apply_damage(amount: float, hit_position := Vector3.INF, impulse := Vector3.ZERO) -> void:
+	if amount < 15.0 or ragdoll == null:
+		return
+	var origin := global_position
+	if impulse.length() > 0.01:
+		origin = global_position - impulse.normalized() * 1.5
+	elif hit_position.is_finite():
+		origin = hit_position
+	blast(origin, clampf(amount * 5.0, 150.0, 450.0), 6.0)
+
+
+# ------------------------------------------------------------------ emotes
+
+## Кітапханадағы 101 анимацияның кез келгенін кейіпкерге ойнату.
+## Play any of the 101 library clips on the player. Move, jump or attack to stop.
+func play_emote(clip: StringName) -> bool:
+	if is_down() or not is_on_floor():
+		return false
+	if not anim_player.has_animation_library(&"lib"):
+		var lib := LibraryClips.get_library()
+		if lib == null:
+			return false
+		anim_player.add_animation_library(&"lib", lib)
+	var full := StringName("lib/" + clip)
+	if not anim_player.has_animation(full):
+		return false
+	var node := (anim_tree.tree_root as AnimationNodeStateMachine).get_node(&"Emote") as AnimationNodeAnimation
+	node.animation = full
+	var a := anim_player.get_animation(full)
+	_emote = full
+	_emote_timer = INF if a.loop_mode != Animation.LOOP_NONE else a.length
+	_attack_step = 0
+	_cancel_reload()
+	_crouched = false
+	velocity = Vector3.ZERO
+	_playback.start(&"Emote")
+	state = &"emote"
+	state_changed.emit(state)
+	return true
+
+
+func stop_emote() -> void:
+	if _emote == &"":
+		return
+	_emote = &""
+	_set_state(&"Move")
+
+
+func get_emote() -> StringName:
+	return _emote
+
+
+func _update_emote(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	_emote_timer -= delta
+	if input.length() > 0.2 or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") \
+			or Input.is_action_just_pressed("crouch") or _emote_timer <= 0.0:
+		_jump_buf = 0.0
+		stop_emote()
+		return
+	velocity = Vector3(0.0, -1.0, 0.0)
+	move_and_slide()
 
 
 ## Құлап жатыр: денесі тынышталса, біраздан соң өзі тұрады, не секіру батырмасымен тұрады.
@@ -483,6 +810,8 @@ func _on_ragdoll_started() -> void:
 	_down_timer = 0.0
 	_getup_timer = 0.0
 	_attack_step = 0
+	_emote = &""
+	_cancel_reload()
 	_sliding = false
 	_roll_timer = 0.0
 	_windup = 0.0
@@ -623,8 +952,8 @@ func _update_animation() -> void:
 		new_state = &"JumpStand"
 	elif is_on_floor() and _roll_timer > 0.0:
 		new_state = &"Roll"
-	elif is_on_floor() and _attack_step > 0:
-		new_state = StringName("Attack%d" % _attack_step)
+	elif is_on_floor() and _attack_step > 0 and ATTACKS.has(weapon):
+		new_state = ATTACKS[weapon][_attack_step - 1][0]
 	elif is_on_floor():
 		if _land_timer > 0.0:
 			new_state = &"Land" if _hard_land else &"LandSoft"

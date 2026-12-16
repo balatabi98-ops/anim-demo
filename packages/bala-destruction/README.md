@@ -115,7 +115,7 @@ Run `godot --headless --fixed-fps 60 --path . -s res://tools/perf.gd` to measure
 tests/run_tests.sh /path/to/godot
 ```
 
-134 checks: piece volumes add up to the original, every piece is inside the mesh, UVs and face winding, bake, save and load, damage and breaking, pooling and limits, explosion falloff, cover, chain reactions and the example scene. They pass on Godot 4.3 and 4.5.1. The editor plugin (bake button, menu, undo) was also checked in the editor on both versions.
+136 checks: piece volumes add up to the original, every piece is inside the mesh, UVs and face winding, bake, save and load, damage and breaking, pooling and limits, explosion falloff, a character that is its own damage receiver, cover, chain reactions and the example scene. They pass on Godot 4.3 and 4.5.1, and 1.0.1 was also run on Godot 4.7. The editor plugin (bake button, menu, undo) was also checked in the editor on both versions.
 
 Not tested: speed on a real phone, the Mobile (Vulkan) renderer on a GPU (screenshots were made with the Compatibility renderer and software OpenGL, which is why the FPS counter in them is low), and how the sounds play.
 
@@ -145,3 +145,13 @@ All textures, sounds and icons were made for this project and are released with 
 Телефонға кеңес: бөлшектерді алдын ала bake етіңіз, `BalaDebris.max_active_pieces` санын азайтыңыз, сынықтардың көлеңкесін өшірулі қалдырыңыз.
 
 Лицензия: MIT, тегін, кез келген ойынға, коммерциялық ойынға да қолдануға болады.
+
+## Changelog
+
+**1.0.1 (2026-12-17)**
+
+* Fix: an explosion now damages a body that is itself the damage receiver, such as a `CharacterBody3D` player with an `apply_damage` function. Before, such a body was skipped.
+
+**1.0.0 (2026-12-16)**
+
+* First release.

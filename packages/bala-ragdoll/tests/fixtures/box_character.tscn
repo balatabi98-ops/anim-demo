@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://examples/character.gd" id="1_char"]
+[ext_resource type="PackedScene" path="res://tests/fixtures/box_mannequin.glb" id="2_mesh"]
+[ext_resource type="Script" path="res://addons/bala_ragdoll/bala_ragdoll.gd" id="3_rag"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.28
+height = 1.8
+
+[node name="Character" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_char")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Mannequin" parent="." instance=ExtResource("2_mesh")]
+
+[node name="BalaRagdoll" type="Node" parent="." node_paths=PackedStringArray("skeleton", "character_root", "character_body", "animation_player")]
+script = ExtResource("3_rag")
+skeleton = NodePath("../Mannequin/Mannequin/Skeleton3D")
+character_root = NodePath("..")
+character_body = NodePath("..")
+animation_player = NodePath("../Mannequin/AnimationPlayer")
+idle_animation = &"Idle"

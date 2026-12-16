@@ -39,6 +39,7 @@ func _run() -> void:
 	await test_runtime_fracture_and_scale()
 	await test_lifetime_pool_and_limit()
 	await test_explosion()
+	await test_explosion_body_receiver()
 	await test_line_of_sight()
 	await test_chain_reaction()
 	await test_impact_break()
@@ -496,6 +497,30 @@ func test_explosion() -> void:
 	var e2 := BalaExplosion.spawn(w, Vector3(9, 1, 0), 2.0, 5.0, 10.0)
 	await wait_physics(1)
 	check(e2.has_exploded and far.linear_velocity.length() > 0.1, "static spawn() helper works")
+
+
+func test_explosion_body_receiver() -> void:
+	section("explosion: body that is its own damage receiver")
+	var w := await new_world()
+	var body := CharacterBody3D.new()
+	body.set_script(load("res://tests/damage_body.gd"))
+	var cs := CollisionShape3D.new()
+	var sh := CapsuleShape3D.new()
+	cs.shape = sh
+	body.add_child(cs)
+	body.position = Vector3(2, 1, 0)
+	w.add_child(body)
+	await wait_physics(2)
+	var e := BalaExplosion.new()
+	e.radius = 5.0
+	e.force = 10.0
+	e.damage = 100.0
+	e.position = Vector3(0, 1, 0)
+	w.add_child(e)
+	await wait_physics(1)
+	check(body.hits.size() == 1, "character body gets explosion damage once (%d)" % body.hits.size())
+	if body.hits.size() == 1:
+		check((body.hits[0][2] as Vector3).x > 0.0, "impulse on body points away")
 
 
 func test_line_of_sight() -> void:

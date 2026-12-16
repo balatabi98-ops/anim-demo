@@ -11,7 +11,10 @@ nothing, and a budget keeps the number of moving ragdolls under control.
 * Needs Godot **4.3 or newer** (tested on 4.3, 4.5.1 and 4.7).
 * Works with **GodotPhysics** and **Jolt Physics** (tested on both).
 * One node, `BalaRagdoll`. No extra code to set up a character.
-* MIT license. The example mannequin is CC0 (made by the script in `tools/`).
+* MIT license. The example mannequin is the CC0 mannequin from Quaternius'
+  [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html)
+  (see `examples/mannequin/LICENSE.txt`).
+* Version 1.1.0. See the changelog at the end.
 
 ## Features
 
@@ -39,7 +42,8 @@ nothing, and a budget keeps the number of moving ragdolls under control.
   can tell which body part was hit while the character is alive.
 * **Stable:** joint limits that bend knees and elbows the right way only, mass
   ratios the solvers like, strong hits shared between body parts so hands and
-  feet are never torn off, and a spin limit for light parts.
+  feet are never torn off, a spin limit for light parts, and a joint guard
+  that puts a body part back if the solver ever pulls it off its joint.
 
 ## Install
 
@@ -111,6 +115,7 @@ func _physics_process(delta):
 | `is_ragdoll()`, `is_face_up()`, `state` | Current state. |
 | `get_ragdoll_position()` | World position of the hips (for cameras). |
 | `get_body_for_bone(name)`, `get_physical_bones()` | The `PhysicalBone3D` nodes. |
+| `get_bone_for_role(role)` | Bone name for a body part on any rig, e.g. `get_bone_for_role("l_lower_arm")`. |
 | `BalaRagdoll.from_collider(collider)` | The ragdoll that owns a collider. |
 | `BalaRagdoll.active_count()` | How many ragdolls are moving right now. |
 
@@ -129,6 +134,7 @@ States: `ANIMATED`, `HIT_REACTION`, `RAGDOLL`, `SETTLED`, `RECOVERING`.
 | `joint_looseness` | 1.0 | Larger = floppier joints. |
 | `bone_overrides` | {} | Fix detection by hand, e.g. `{"l_upper_arm": "arm_L"}`. |
 | `inherit_velocity` | on | A moving character keeps its speed when it falls. |
+| `knee_buckle` | 1 m/s | Bends the knees when a standing character goes limp, so it collapses instead of staying folded over on straight legs. 0 = off. |
 | `hit_reaction_time` / `hit_reaction_influence` | 0.5 s / 0.9 | Length and strength of a flinch. |
 | `max_hit_speed` | 10 m/s | A hit stronger than this is shared with the parent parts. |
 | `keep_hitboxes` | off | Body parts follow the animation as hitboxes while alive. |
@@ -140,6 +146,7 @@ States: `ANIMATED`, `HIT_REACTION`, `RAGDOLL`, `SETTLED`, `RECOVERING`.
 | `max_active_ragdolls` | 6 | Budget of moving ragdolls (0 = no limit). |
 | `max_angular_speed` | 25 rad/s | Spin limit for body parts. |
 | `self_collision` | off | Body parts collide with each other (more cost). |
+| `joint_guard` | on | Puts a body part back on its joint if the solver tears it off in a hard hit. |
 
 ## Mobile tips
 
@@ -159,23 +166,27 @@ Open the project and run it (`examples/demo.tscn`):
 
 ## Tests
 
-The project has automated tests (101 checks in the game, 15 in the real editor): bone detection for six naming
+The project has automated tests (106 checks in the game, 14 in the real editor): bone detection for six naming
 styles, the three detail levels, bodies matching the rest pose, falls and
 settling, impulse direction, momentum, flinches, getting up, the budget, sleep
 and freeze, explosions, raycast lookup, joint limits over 10 hard falls (no
 knee or elbow bending backwards, no joints tearing apart), scaled characters,
 non-humanoid rigs, saving a built ragdoll in a scene, reuse, the demo scene
-and a frame-time comparison.
+and a frame-time comparison. The game checks run twice: on the rounded example
+mannequin (Rigify bone names) and on a simple box mannequin in `tests/fixtures/`
+(Godot humanoid bone names).
 
 ```bash
 godot --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd
 # one or more tests only:
 BALA_TEST=test_explode,test_joint_limits godot --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd
+# the same checks on the box mannequin:
+BALA_CHARACTER=res://tests/fixtures/box_character.tscn godot --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd
 # the inspector button, undo/redo and saving, inside the real editor:
 tests/run_editor_check.sh /path/to/godot
 ```
 
-Results on 2026-12-16: all checks pass on Godot 4.3, 4.5.1 and 4.7 with
+Results on 2026-12-17: all checks pass for both mannequins on Godot 4.3, 4.5.1 and 4.7 with
 GodotPhysics, and on 4.5.1 and 4.7 with Jolt (Jolt is built into Godot from 4.4).
 The editor check passes on 4.3, 4.5.1 and 4.7.
 
@@ -220,4 +231,30 @@ and fades it out while the animation takes over.
 * **Тексерілді:** Godot 4.3, 4.5.1, 4.7; GodotPhysics және Jolt. Нақты
   телефонда және сыртқы модельдермен тексерілген жоқ.
 
-Лицензия: MIT. Мысалдағы манекен: CC0.
+* **1.1.0 жаңасы:** мысалда енді дөңгелек, адамға ұқсас манекен (Quaternius, CC0).
+  Тік тұрған кейіпкер құлағанда тізесі бүгіледі, қатты соққыда қол-аяқ
+  буынынан ажырамайды, сақталған сахна дұрыс құлайды.
+
+Лицензия: MIT. Мысалдағы манекен: CC0 (Quaternius Universal Animation Library).
+
+---
+
+## Changelog
+
+**1.1.0 (2026-12-17)**
+
+* The example scene uses a rounded CC0 mannequin (Quaternius Universal Animation
+  Library) instead of the box mannequin. The box mannequin moved to
+  `tests/fixtures/` and the tests run on both.
+* New `knee_buckle` setting: a standing character that goes limp bends at the
+  knees and collapses instead of staying folded over on straight legs.
+* New `joint_guard` setting: a body part that the solver pulls off its joint in
+  a hard hit is put back.
+* Joints are rebuilt from the rest pose when the ragdoll starts. A scene saved
+  while the skeleton was posed could pull the forearms off on the first step.
+* New `get_bone_for_role(role)` to find a body part's bone on any rig.
+* Demo: auto get up no longer misses a character, new camera and prop layout.
+
+**1.0.0 (2026-12-16)**
+
+* First release.

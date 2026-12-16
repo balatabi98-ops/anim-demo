@@ -1,0 +1,333 @@
+extends SceneTree
+## Сынақ ойынының автоматты тексеруі: қару алу, жұдырық пен қылыш комбосы, манекенге
+## тию, тапаншадан ату және оқтау, жәшік сыну, бөшке жарылысы, рэгдолл мен тұру,
+## кітапханадағы 101 анимацияның бәрі кейіпкерде, браузердегі 196 анимация, мәзір.
+## Headless checks for the test game. Run:
+##   godot --headless --path . -s res://tests/game_checks.gd
+
+var lab: Node
+var player: LabPlayer
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(cond: bool, what: String) -> void:
+	checks += 1
+	if cond:
+		print("  OK   ", what)
+	else:
+		failures += 1
+		print("  FAIL ", what)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _press(action: String, frames := 2) -> void:
+	Input.action_press(action)
+	await _frames(frames)
+	Input.action_release(action)
+
+
+## Кейіпкерді қойып, нысанға қаратамыз. Place the player and face a point.
+func _stand(pos: Vector3, look_at_point: Vector3) -> void:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "attack", "jump"]:
+		Input.action_release(a)
+	player.global_position = pos
+	player.velocity = Vector3.ZERO
+	var d := look_at_point - pos
+	player._yaw = atan2(d.x, d.z)
+	player._apply_visual_rotation()
+	await _frames(12)
+
+
+## Экран ортасы нысанға қарайтындай камераны бұрамыз. Aim the camera centre at a point.
+func _aim_at(point: Vector3) -> void:
+	var cam := root.get_viewport().get_camera_3d()
+	for i in 6:
+		var d := (point - cam.global_position).normalized()
+		player._cam_yaw = rad_to_deg(atan2(-d.x, -d.z))
+		player._cam_pitch = rad_to_deg(asin(clampf(d.y, -1.0, 1.0)))
+		await _frames(4)
+
+
+func _dummy(n: String) -> LabDummy:
+	return lab.get_node("Arena/" + n) as LabDummy
+
+
+## Манекенді тоқтатып бір орынға қоямыз. Park a dummy at a spot (standing still).
+func _park(d: LabDummy, pos: Vector3, face: Vector3) -> void:
+	d.mode = &"idle"
+	d.global_position = pos
+	d._home = pos
+	d.velocity = Vector3.ZERO
+	d._face(face - pos)
+	await _frames(4)
+
+
+func _wait_until(cond: Callable, max_frames: int) -> int:
+	for i in max_frames:
+		if cond.call():
+			return i
+		await physics_frame
+	return -1
+
+
+func _run() -> void:
+	lab = load("res://scenes/lab.tscn").instantiate()
+	root.add_child(lab)
+	player = lab.get_node("Player")
+	await _frames(30)
+
+	print("== арена (arena)")
+	var dummies := lab.get_tree().get_nodes_in_group("hittable")
+	_check(dummies.size() == 5, "5 манекен бар (%d)" % dummies.size())
+	var breakables := lab.get_tree().get_nodes_in_group("breakable")
+	_check(breakables.size() == 8, "5 жәшік + 3 бөшке бар (%d)" % breakables.size())
+	_check(player.weapon == &"fists" and not player.has_weapon(&"sword"), "басында жұдырық қана")
+	var anims_ok := true
+	for a in [&"sword_1", &"sword_2", &"sword_c", &"pistol_idle", &"pistol_shoot", &"pistol_reload", &"zombie_walk", &"dance", &"idle_talking", &"walk_formal", &"get_up", &"hit_chest", &"hit_head"]:
+		if not player.anim_player.has_animation(a):
+			anims_ok = false
+			print("    missing ", a)
+	_check(anims_ok, "қару мен манекен анимациялары кітапханада бар")
+
+	print("== манекендер өз бетімен (dummies by themselves)")
+	var patrol := _dummy("Dummy_Patrol")
+	var start := patrol.global_position
+	await _frames(180)
+	_check(patrol.global_position.distance_to(start) > 0.8, "патруль манекені жүріп жүр (%.2f м)" % patrol.global_position.distance_to(start))
+	_check(_dummy("Dummy_Dance").anim.current_animation == &"dance", "биші билеп тұр")
+	_check(_dummy("Dummy_Talk").anim.current_animation == &"idle_talking", "сөйлесіп тұрған манекен")
+	var zombie := _dummy("Dummy_Zombie")
+	await _stand(zombie.global_position + Vector3(0, 0, -6.0), zombie.global_position)
+	var zd0 := zombie.global_position.distance_to(player.global_position)
+	await _frames(120)
+	var zd1 := zombie.global_position.distance_to(player.global_position)
+	_check(zd1 < zd0 - 0.4 and zombie.anim.current_animation == &"zombie_walk", "зомби кейіпкерге жақындайды (%.1f -> %.1f м)" % [zd0, zd1])
+
+	print("== қару алу (pickups)")
+	var sword_pick := lab.get_node("Arena/PickupSword") as Area3D
+	await _stand(sword_pick.global_position + Vector3(0, 0, -2.5), sword_pick.global_position)
+	Input.action_press("move_back") # камера -Z-ке қарайды, артқа = +Z (camera looks -Z)
+	player._cam_yaw = 0.0
+	var got := await _wait_until(func() -> bool: return player.has_weapon(&"sword"), 150)
+	Input.action_release("move_back")
+	_check(got >= 0, "қылыштың үстінен жүріп өткенде алды")
+	_check(player.weapon == &"sword" and not sword_pick.visible, "қылыш қолда, жердегісі жоғалды")
+	_check(player._sword_model.is_visible_in_tree() and not player._pistol_model.is_visible_in_tree(), "қолда қылыш үлгісі көрінеді")
+	var pistol_pick := lab.get_node("Arena/PickupPistol") as WeaponPickup
+	pistol_pick._on_body_entered(player)
+	_check(player.weapon == &"pistol" and player.ammo == player.magazine_size and not pistol_pick.visible, "тапанша алынды, 8 оқ")
+
+	print("== қару ауыстыру (switching)")
+	var order := []
+	for i in 3:
+		await _press("weapon_next")
+		await _frames(2)
+		order.append(player.weapon)
+	_check(order == [&"fists", &"sword", &"pistol"], "Q: жұдырық -> қылыш -> тапанша (%s)" % str(order))
+
+	print("== жұдырық комбосы манекенге (fists on a dummy)")
+	player.equip(&"fists")
+	var target := _dummy("Dummy_Idle")
+	var spot := Vector3(-14.0, 0.0, 20.0)
+	await _park(target, spot, spot + Vector3(0, 0, -1))
+	await _stand(spot + Vector3(0, 0, -1.0), spot)
+	var seen := {}
+	var hits0 := target.hits_taken
+	for k in 3:
+		Input.action_press("attack")
+		await _frames(2)
+		Input.action_release("attack")
+		for f in 30:
+			seen[player._playback.get_current_node()] = true
+			await physics_frame
+	for f in 40:
+		seen[player._playback.get_current_node()] = true
+		await physics_frame
+	_check(seen.has(&"Attack1") and seen.has(&"Attack2") and seen.has(&"Attack3"), "jab -> cross -> hook ойналды")
+	_check(target.hits_taken - hits0 == 3, "үш соққы да тиді (%d)" % (target.hits_taken - hits0))
+	_check(target.ragdoll.is_ragdoll(), "hook манекенді құлатты (рэгдолл)")
+	var up := await _wait_until(func() -> bool: return not target.is_down() and target.ragdoll.state == BalaRagdoll.State.ANIMATED, 900)
+	_check(up >= 0, "манекен өзі тұрды (%.1f с)" % (up / 60.0))
+	_check(target.health == target.max_health, "тұрғанда денсаулығы толды")
+
+	print("== қылыш комбосы (sword combo)")
+	await _park(target, spot, spot + Vector3(0, 0, -1))
+	player.equip(&"sword")
+	await _stand(spot + Vector3(0, 0, -1.6), spot)
+	seen.clear()
+	hits0 = target.hits_taken
+	var flinched := false
+	for k in 2:
+		Input.action_press("attack")
+		await _frames(2)
+		Input.action_release("attack")
+		for f in 30:
+			seen[player._playback.get_current_node()] = true
+			if target.ragdoll.state == BalaRagdoll.State.HIT_REACTION:
+				flinched = true
+			await physics_frame
+	_check(seen.has(&"Sword1") and seen.has(&"Sword2"), "қылыш: екі шабу ойналды")
+	_check(target.hits_taken - hits0 == 2 and flinched and not target.ragdoll.is_ragdoll(), "екі шабу тиді, манекен шайқалды бірақ құламады")
+	Input.action_press("attack")
+	await _frames(2)
+	Input.action_release("attack")
+	var spun := await _wait_until(func() -> bool: return player._playback.get_current_node() == &"Sword3", 60)
+	await _frames(70)
+	_check(spun >= 0, "үшінші басу: айналып шабу (Sword3)")
+	_check(target.ragdoll.is_ragdoll() or target.is_down(), "айналып шабу манекенді құлатты")
+	await _wait_until(func() -> bool: return player._attack_step == 0, 200)
+	await _wait_until(func() -> bool: return not target.is_down(), 900)
+
+	print("== тапанша (pistol)")
+	player.equip(&"pistol")
+	await _park(target, spot, spot + Vector3(0, 0, -1))
+	await _stand(spot + Vector3(0, 0, -5.0), spot)
+	await _frames(30)
+	_check(is_equal_approx(player.anim_tree.get("parameters/Move/gun_hold/blend_amount"), 1.0), "жоғарғы дене тапанша ұстап тұр")
+	await _aim_at(target.global_position + Vector3.UP * 1.2)
+	var ammo0 := player.ammo
+	var hit_target: Array = [null]
+	var on_shot := func(t: Node) -> void: hit_target[0] = t
+	player.shot_fired.connect(on_shot)
+	await _press("attack")
+	await _frames(3)
+	_check(player.ammo == ammo0 - 1 and player.shots_fired >= 1, "бір оқ атылды (%d/%d)" % [player.ammo, player.magazine_size])
+	_check(hit_target[0] == target, "оқ манекенге тиді")
+	_check(target.ragdoll.is_ragdoll(), "оқ тиген манекен құлады")
+	var shot_fx := lab.find_children("*", "GunFx", true, false)
+	_check(shot_fx.size() >= 1, "ату әсері (жарқыл, із) пайда болды")
+	await _wait_until(func() -> bool: return not target.is_down(), 900)
+	# Оқты таусып, өзі оқтайды. Empty the magazine; the next press reloads.
+	while player.ammo > 0:
+		player._fire_cd = 0.0
+		player.fire()
+		await _frames(2)
+	await _frames(20)
+	await _press("attack")
+	await _frames(2)
+	_check(player.is_reloading(), "оқ біткенде басса, оқтай бастады")
+	var reloaded := await _wait_until(func() -> bool: return player.ammo == player.magazine_size, 200)
+	_check(reloaded >= 0 and not player.is_reloading(), "оқталды: %d/%d (%.1f с)" % [player.ammo, player.magazine_size, reloaded / 60.0])
+	player.fire()
+	await _frames(2)
+	await _press("reload")
+	await _frames(4)
+	_check(player.is_reloading(), "R пернесі тапаншаны оқтайды")
+	await _wait_until(func() -> bool: return not player.is_reloading(), 200)
+	player.shot_fired.disconnect(on_shot)
+
+	print("== жәшік пен бөшке (crates and barrels)")
+	var crate := lab.get_node("Arena/Crate4") as BalaDestructible
+	player.equip(&"sword")
+	var cpos := crate.get_node("Body").global_position as Vector3
+	await _stand(Vector3(cpos.x, 0.0, cpos.z) + Vector3(1.4, 0, 0), Vector3(cpos.x, 0.0, cpos.z))
+	for k in 2:
+		Input.action_press("attack")
+		await _frames(2)
+		Input.action_release("attack")
+		await _frames(30)
+	await _frames(60)
+	_check(not is_instance_valid(crate) or crate.is_broken, "қылышпен екі шапқанда жәшік сынды")
+	var barrel := lab.get_node("Arena/Barrel1") as BalaDestructible
+	var bpos := barrel.get_node("Body").global_position as Vector3
+	var near := _dummy("Dummy_Talk")
+	await _park(near, Vector3(bpos.x + 1.8, 0.0, bpos.z + 0.5), Vector3(bpos.x, 0.0, bpos.z))
+	await _stand(Vector3(bpos.x - 10.0, 0.0, bpos.z), Vector3(bpos.x, 0.0, bpos.z))
+	player.equip(&"pistol")
+	await _frames(10)
+	await _aim_at(bpos)
+	player._fire_cd = 0.0
+	if player.ammo == 0:
+		player.ammo = player.magazine_size
+	player.fire()
+	player._fire_cd = 0.0
+	await _frames(20)
+	player.fire()
+	var boom := await _wait_until(func() -> bool: return near.ragdoll.is_ragdoll(), 90)
+	_check(not is_instance_valid(barrel) or barrel.is_broken, "оқ тиген бөшке жарылды")
+	_check(boom >= 0, "бөшке жарылысы жанындағы манекенді ұшырды")
+	await _wait_until(func() -> bool: return not near.is_down(), 900)
+
+	print("== жарылыс кейіпкерді құлатады (blast on the player)")
+	var b2 := lab.get_node("Arena/Barrel3") as BalaDestructible
+	var b2pos := b2.get_node("Body").global_position as Vector3
+	await _stand(Vector3(b2pos.x + 1.6, 0.0, b2pos.z), Vector3(b2pos.x, 0.0, b2pos.z))
+	b2.apply_damage(100.0, b2pos)
+	print("    barrel3 broken=", b2.is_broken, " player->barrel ", player.global_position.distance_to(b2pos))
+	var fell := await _wait_until(func() -> bool: return player.ragdoll.is_ragdoll(), 60)
+	_check(fell >= 0, "жанындағы бөшке жарылғанда кейіпкер құлады")
+	var back := await _wait_until(func() -> bool: return not player.is_down(), 900)
+	_check(back >= 0 and player.state == &"move", "кейіпкер қайта тұрды")
+
+	print("== кітапханадағы 101 анимация кейіпкерде (all library clips on the player)")
+	player.equip(&"fists")
+	await _stand(Vector3(0, 0, 2), Vector3(0, 0, 0))
+	var infos := LibraryClips.get_infos()
+	_check(infos.size() == 101, "clips.json: 101 анимация (%d)" % infos.size())
+	var bad: Array[String] = []
+	for info in infos:
+		var n := StringName(info["name"])
+		if not player.play_emote(n):
+			bad.append(String(n))
+			continue
+		await _frames(3)
+		var cur := player._playback.get_current_node()
+		var node := (player.anim_tree.tree_root as AnimationNodeStateMachine).get_node(&"Emote") as AnimationNodeAnimation
+		if cur != &"Emote" or node.animation != StringName("lib/" + n) or player.state != &"emote":
+			bad.append(String(n))
+	_check(bad.is_empty(), "101 анимацияның бәрі кейіпкерде ойнады (қате: %s)" % str(bad))
+	player.play_emote(&"Dance_Loop")
+	await _frames(20)
+	Input.action_press("move_forward")
+	await _frames(6)
+	Input.action_release("move_forward")
+	await _frames(10)
+	_check(player.get_emote() == &"" and player.state != &"emote", "жүре бастағанда анимация тоқтады")
+	var ui := lab.get_node("GameButtons")
+	ui.toggle_panel()
+	await _frames(2)
+	_check((ui.get("_list") as VBoxContainer).get_child_count() == 101, "анимациялар тізімінде 101 батырма")
+	_check(ui.play_clip(&"Sword_Regular_A"), "тізімнен басу кейіпкерде ойнатады")
+	await _frames(80)
+
+	lab.queue_free()
+	await _frames(5)
+
+	print("== мәзір мен браузер (menu and browser)")
+	var menu: Node = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	await _frames(5)
+	_check(menu.find_child("Play", true, false) != null and menu.find_child("Browse", true, false) != null, "мәзірде екі батырма")
+	menu.queue_free()
+	await _frames(3)
+	var browser: Node = load("res://scenes/anim_browser.tscn").instantiate()
+	root.add_child(browser)
+	await _frames(5)
+	var counts := []
+	var failed: Array[String] = []
+	for i in 2:
+		browser.select_set(i)
+		await _frames(3)
+		var names: Array = browser.get_clip_names()
+		counts.append(names.size())
+		for n in names:
+			if not browser.play_clip(n):
+				failed.append(str(n))
+			await process_frame
+	_check(counts == [101, 95], "браузерде 101 + 95 анимация (%s)" % str(counts))
+	_check(failed.is_empty(), "196 анимацияның бәрі браузерде ойнады (қате: %s)" % str(failed))
+	browser.queue_free()
+	await _frames(3)
+
+	print("")
+	print("RESULT: %s (%d checks, %d failures)" % ["PASS" if failures == 0 else "FAIL", checks, failures])
+	quit(1 if failures > 0 else 0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate examples/mannequin/mannequin.glb: a simple skinned humanoid with
+"""Generate tests/fixtures/box_mannequin.glb: a simple skinned humanoid with
 Idle and Walk animations. Everything is generated from code here, so the model
 is released under CC0 together with this script (no third-party assets).
 
@@ -317,4 +317,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "examples/mannequin/mannequin.glb")
+    main(sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/box_mannequin.glb")

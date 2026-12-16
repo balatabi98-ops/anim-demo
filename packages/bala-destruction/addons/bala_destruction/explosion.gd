@@ -116,6 +116,7 @@ func explode() -> void:
 	var space := world.direct_space_state if world != null else null
 
 	var receivers := {}  # instance id -> true, so nothing is damaged twice
+	var seen := {}  # colliders already collected (kept apart from receivers, so a body that is its own receiver still gets damage)
 	var destructibles: Array[BalaDestructible] = []
 	var bodies: Array[Node3D] = []
 
@@ -130,9 +131,9 @@ func explode() -> void:
 		params.collide_with_bodies = true
 		for hit in space.intersect_shape(params, max_bodies):
 			var col = hit.get("collider")
-			if not (col is Node3D) or receivers.has(col.get_instance_id()):
+			if not (col is Node3D) or seen.has(col.get_instance_id()):
 				continue
-			receivers[col.get_instance_id()] = true
+			seen[col.get_instance_id()] = true
 			var d := _find_destructible(col)
 			if d != null:
 				if not receivers.has(d.get_instance_id()):

@@ -7,6 +7,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	_build_player()
+	_build_dummy()
 	_build_lab()
 	print("scenes built")
 	quit()
@@ -23,7 +24,8 @@ func _build_player() -> void:
 	root.name = "Player"
 	root.set_script(load("res://scripts/player.gd"))
 	root.collision_layer = 2
-	root.collision_mask = 1
+	# 1 - әлем, 4 - нысана манекендер (олармен соқтығысады). World + target dummies.
+	root.collision_mask = 1 | 4
 	root.floor_snap_length = 0.35
 	root.floor_max_angle = deg_to_rad(46.0)
 
@@ -127,6 +129,66 @@ func _build_player() -> void:
 	_save(root, "res://scenes/player.tscn")
 
 
+# ------------------------------------------------------------------ dummy
+
+## Нысана манекен: өз бетімен тұрады/жүреді, соққыдан шайқалады, оқтан құлайды.
+## Target mannequin: idles or walks by itself, flinches, falls (ragdoll) and gets up.
+func _build_dummy() -> void:
+	var root := CharacterBody3D.new()
+	root.name = "Dummy"
+	root.set_script(load("res://scripts/dummy.gd"))
+	root.collision_layer = 4
+	root.collision_mask = 1 | 2 | 4
+	var col := CollisionShape3D.new()
+	col.name = "CollisionShape3D"
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.8
+	col.shape = cap
+	col.position.y = 0.9
+	root.add_child(col)
+	_own(col, root)
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	root.add_child(visual)
+	_own(visual, root)
+	var character: Node3D = load("res://characters/ual/UAL2_Standard.glb").instantiate()
+	character.name = "Character"
+	visual.add_child(character)
+	_own(character, root)
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	root.add_child(ap)
+	_own(ap, root)
+	ap.root_node = NodePath("../Visual/Character")
+	ap.add_animation_library(&"", load("res://characters/ual/ual_anims.res"))
+	ap.playback_default_blend_time = 0.25
+	var rd := Node.new()
+	rd.name = "BalaRagdoll"
+	rd.set_script(load("res://addons/bala_ragdoll/bala_ragdoll.gd"))
+	root.add_child(rd)
+	_own(rd, root)
+	rd.set("skeleton", NodePath("../Visual/Character/Armature/Skeleton3D"))
+	rd.set("character_root", NodePath(".."))
+	rd.set("character_body", NodePath(".."))
+	rd.set("animation_player", NodePath("../AnimationPlayer"))
+	rd.set("recover_blend_time", 0.5)
+	rd.set("get_up_face_up_animation", &"get_up")
+	rd.set("idle_animation", &"idle")
+	rd.set("max_ragdoll_time", 5.0)
+	var tag := Label3D.new()
+	tag.name = "Tag"
+	tag.position = Vector3(0, 2.15, 0)
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.font_size = 36
+	tag.pixel_size = 0.005
+	tag.outline_size = 10
+	tag.no_depth_test = false
+	root.add_child(tag)
+	_own(tag, root)
+	_save(root, "res://scenes/dummy.tscn")
+
+
 func _anim_node(anim: StringName) -> AnimationNodeAnimation:
 	var n := AnimationNodeAnimation.new()
 	n.animation = anim
@@ -220,8 +282,47 @@ func _locomotion() -> AnimationNodeBlendTree:
 	# Speeds the cycle up past its natural speed so feet do not slide.
 	bt.add_node(&"pace", AnimationNodeTimeScale.new(), Vector2(400, 50))
 	bt.connect_node(&"pace", 0, &"stance")
-	bt.connect_node(&"output", 0, &"pace")
+	# Тапанша: жоғарғы дене ғана (аяқ жүре береді). Ұстау, ату және оқтау.
+	# Pistol layers on the upper body only, so the legs keep walking: hold, shot, reload.
+	var hold := AnimationNodeBlend2.new()
+	_upper_body_filter(hold)
+	bt.add_node(&"gun_hold", hold, Vector2(600, 50))
+	bt.add_node(&"gun_idle", _anim_node(&"pistol_idle"), Vector2(400, 200))
+	bt.connect_node(&"gun_hold", 0, &"pace")
+	bt.connect_node(&"gun_hold", 1, &"gun_idle")
+	var shot := AnimationNodeOneShot.new()
+	shot.fadein_time = 0.04
+	shot.fadeout_time = 0.15
+	_upper_body_filter(shot)
+	bt.add_node(&"gun_shot", shot, Vector2(800, 50))
+	bt.add_node(&"gun_shoot_anim", _anim_node(&"pistol_shoot"), Vector2(600, 200))
+	bt.connect_node(&"gun_shot", 0, &"gun_hold")
+	bt.connect_node(&"gun_shot", 1, &"gun_shoot_anim")
+	var reload := AnimationNodeOneShot.new()
+	reload.fadein_time = 0.15
+	reload.fadeout_time = 0.2
+	_upper_body_filter(reload)
+	bt.add_node(&"gun_reload", reload, Vector2(1000, 50))
+	bt.add_node(&"gun_reload_anim", _anim_node(&"pistol_reload"), Vector2(800, 200))
+	bt.connect_node(&"gun_reload", 0, &"gun_shot")
+	bt.connect_node(&"gun_reload", 1, &"gun_reload_anim")
+	bt.connect_node(&"output", 0, &"gun_reload")
 	return bt
+
+
+## Белден жоғары сүйектер (spine_02-ден бастап қол мен бас). Upper body bones.
+func _upper_body_filter(node: AnimationNode) -> void:
+	node.filter_enabled = true
+	var ch: Node3D = load("res://characters/ual/UAL2_Standard.glb").instantiate()
+	var sk: Skeleton3D = ch.get_node("Armature/Skeleton3D")
+	var upper := [&"spine_02", &"spine_03", &"neck_01", &"Head"]
+	for i in sk.get_bone_count():
+		var n := sk.get_bone_name(i)
+		var is_arm := n.ends_with("_l") or n.ends_with("_r")
+		var is_leg := n.begins_with("thigh") or n.begins_with("calf") or n.begins_with("foot") or n.begins_with("ball")
+		if n in upper or (is_arm and not is_leg):
+			node.set_filter_path(NodePath("Armature/Skeleton3D:" + n), true)
+	ch.free()
 
 
 func _state_machine() -> AnimationNodeStateMachine:
@@ -245,12 +346,19 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_node(&"Attack3", _anim_node(&"hook_full"), Vector2(950, 340))
 	# Рэгдоллдан кейін шалқасынан тұру. Get up from lying on the back after a ragdoll.
 	sm.add_node(&"GetUp", _anim_node(&"get_up"), Vector2(950, 460))
+	# Қылыш комбосы. Sword combo: two slashes and a heavy spinning cut.
+	sm.add_node(&"Sword1", _anim_node(&"sword_1"), Vector2(1150, 100))
+	sm.add_node(&"Sword2", _anim_node(&"sword_2"), Vector2(1150, 220))
+	sm.add_node(&"Sword3", _anim_node(&"sword_c"), Vector2(1150, 340))
+	# Кітапханадағы кез келген анимация (player.gd анимация атын ауыстырады).
+	# Any clip from the animation library; player.gd swaps the clip name at runtime.
+	sm.add_node(&"Emote", _anim_node(&"idle"), Vector2(1150, 460))
 
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp", &"Sword1", &"Sword2", &"Sword3", &"Emote"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
 	# JumpStand blends into the crouch over exactly the wind-up time.
@@ -260,6 +368,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
 		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
 		&"Attack1": 0.1, &"Attack2": 0.08, &"Attack3": 0.08, &"GetUp": 0.1,
+		&"Sword1": 0.1, &"Sword2": 0.08, &"Sword3": 0.1, &"Emote": 0.25,
 	}
 	for a in states:
 		for b in states:
@@ -280,7 +389,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 				tr.xfade_time = 0.3
 			if a == &"SlideExit" and b == &"Move":
 				tr.xfade_time = 0.15
-			if a in [&"Attack1", &"Attack2", &"Attack3"] and b == &"Move":
+			if a in [&"Attack1", &"Attack2", &"Attack3", &"Sword1", &"Sword2", &"Sword3", &"Emote"] and b == &"Move":
 				tr.xfade_time = 0.25
 			if a == &"GetUp" and b == &"Move":
 				tr.xfade_time = 0.3
@@ -433,6 +542,7 @@ func _build_lab() -> void:
 	_capped_wall("LedgeTower", Vector3(-14, 0, -11.6), Vector3(2.4, 3.2, 2.0), "concrete", "3.2 м\nбаспалдақтан секіріп асыл")
 
 	_props()
+	_arena()
 
 	var player: Node3D = load("res://scenes/player.tscn").instantiate()
 	player.name = "Player"
@@ -455,6 +565,13 @@ func _build_lab() -> void:
 	hits.set_script(load("res://ui/hit_buttons.gd"))
 	_add(_lab, hits)
 	hits.set("player_path", NodePath("../Player"))
+
+	# Қару ауыстыру, оқтау, анимациялар тізімі. Weapon switch, reload, animation list.
+	var game := CanvasLayer.new()
+	game.name = "GameButtons"
+	game.set_script(load("res://ui/game_buttons.gd"))
+	_add(_lab, game)
+	game.set("player_path", NodePath("../Player"))
 
 	# Басты мәзірге қайту батырмасы. Back-to-menu button.
 	var back := CanvasLayer.new()
@@ -659,6 +776,142 @@ func _props() -> void:
 		var body := _body("Prop%d" % i, spots[i][1], sizes[model])
 		body.rotation_degrees.y = spots[i][2]
 		_instance(body, model, "Model")
+
+
+## Сынақ алаңы (бастапқы нүктенің артында, +Z): қарулар, манекендер, сынатын жәшіктер.
+## Test arena behind the start point (+Z): weapon pickups, dummies, breakable props.
+func _arena() -> void:
+	var arena := Node3D.new()
+	arena.name = "Arena"
+	_add(_lab, arena)
+	_label(arena, "СЫНАҚ АЛАҢЫ\nқаруды ал, манекендерді соқ", Vector3(0, 3.2, 7.0))
+	# Қару жатқан жерлер. Weapon pickups near the start.
+	var picks := [["PickupSword", WeaponModels.SWORD, Vector3(-2.0, 0, 3.0)], ["PickupPistol", WeaponModels.PISTOL, Vector3(2.0, 0, 3.0)]]
+	for p in picks:
+		var pick := Area3D.new()
+		pick.name = p[0]
+		pick.set_script(load("res://scripts/weapon_pickup.gd"))
+		pick.set("weapon", p[1])
+		pick.position = p[2]
+		_add(arena, pick)
+	# Манекендер: [атауы, күйі, түсі, орны, патруль нүктесі]. Dummies: name, mode, tint, spot, patrol offset.
+	var dummies := [
+		["Dummy_Idle", &"idle", Color(0.95, 0.55, 0.3), Vector3(-4.0, 0, 9.0), Vector3.ZERO],
+		["Dummy_Talk", &"talk", Color(0.4, 0.7, 0.95), Vector3(-1.5, 0, 11.0), Vector3.ZERO],
+		["Dummy_Patrol", &"patrol", Color(0.55, 0.85, 0.45), Vector3(1.5, 0, 9.0), Vector3(5.0, 0, 0)],
+		["Dummy_Zombie", &"zombie", Color(0.6, 0.75, 0.55), Vector3(5.0, 0, 14.0), Vector3.ZERO],
+		["Dummy_Dance", &"dance", Color(0.9, 0.45, 0.75), Vector3(-6.5, 0, 13.0), Vector3.ZERO],
+	]
+	for d in dummies:
+		var dummy: Node3D = load("res://scenes/dummy.tscn").instantiate()
+		dummy.name = d[0]
+		dummy.set("mode", d[1])
+		dummy.set("tint", d[2])
+		dummy.position = d[3]
+		dummy.rotation_degrees.y = 180.0
+		dummy.set("patrol_offset", d[4])
+		_add(arena, dummy)
+	# Сынатын жәшіктер мен жарылатын бөшкелер (addons/bala_destruction).
+	# Breakable crates and explosive barrels from the destruction package.
+	var crate_tex: Texture2D = load("res://props/crate.png")
+	var crate_mat := StandardMaterial3D.new()
+	crate_mat.albedo_texture = crate_tex
+	crate_mat.roughness = 0.85
+	var inside_mat := StandardMaterial3D.new()
+	inside_mat.albedo_texture = load("res://props/inside.png")
+	inside_mat.roughness = 0.9
+	var crack: AudioStream = load("res://props/crack.wav")
+	var crate_data: Resource = load("res://props/crate_fracture.tres")
+	var crate_spots := [Vector3(7.5, 0.5, 8.5), Vector3(8.6, 0.5, 8.5), Vector3(8.05, 1.5, 8.5), Vector3(-8.0, 0.5, 8.0), Vector3(-8.0, 1.5, 8.0)]
+	for k in crate_spots.size():
+		var rb := RigidBody3D.new()
+		rb.name = "Body"
+		rb.mass = 15.0
+		var mi := MeshInstance3D.new()
+		mi.name = "Mesh"
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		mi.mesh = bm
+		mi.material_override = crate_mat
+		rb.add_child(mi)
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		var sh := BoxShape3D.new()
+		sh.size = Vector3.ONE
+		cs.shape = sh
+		rb.add_child(cs)
+		var crate := _destructible("Crate%d" % (k + 1), rb, crate_spots[k])
+		crate.set("fracture_data", crate_data)
+		crate.set("health", 30.0)
+		crate.set("mass", 15.0)
+		crate.set("impact_break_speed", 9.0)
+		crate.set("interior_material", crate_mat)
+		crate.set("break_sound", crack)
+		_add(arena, crate)
+		for c in [rb, mi, cs]:
+			c.owner = _lab
+	# Жарылыс сахнасы: бөшке сынғанда пайда болады. Explosion spawned when a barrel breaks.
+	var blast := Node3D.new()
+	blast.name = "BarrelExplosion"
+	blast.set_script(load("res://addons/bala_destruction/explosion.gd"))
+	blast.set("radius", 4.0)
+	blast.set("force", 20.0)
+	blast.set("damage", 70.0)
+	blast.set("delay", 0.12)
+	blast.set("sound", load("res://props/explosion.wav"))
+	var blast_scene := PackedScene.new()
+	blast_scene.pack(blast)
+	ResourceSaver.save(blast_scene, "res://props/barrel_explosion.tscn")
+	blast.free()
+	var barrel_mat := StandardMaterial3D.new()
+	barrel_mat.albedo_texture = load("res://props/barrel.png")
+	barrel_mat.metallic = 0.4
+	barrel_mat.roughness = 0.5
+	var barrel_data: Resource = load("res://props/barrel_fracture.tres")
+	var barrel_spots := [Vector3(6.5, 0.6, 12.0), Vector3(7.6, 0.6, 12.6), Vector3(-7.5, 0.6, 11.0)]
+	for k in barrel_spots.size():
+		var rb := RigidBody3D.new()
+		rb.name = "Body"
+		rb.mass = 30.0
+		var mi := MeshInstance3D.new()
+		mi.name = "Mesh"
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.4
+		cm.bottom_radius = 0.4
+		cm.height = 1.2
+		cm.radial_segments = 14
+		cm.rings = 1
+		mi.mesh = cm
+		mi.material_override = barrel_mat
+		rb.add_child(mi)
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		var sh := CylinderShape3D.new()
+		sh.radius = 0.4
+		sh.height = 1.2
+		cs.shape = sh
+		rb.add_child(cs)
+		var barrel := _destructible("Barrel%d" % (k + 1), rb, barrel_spots[k])
+		barrel.set("fracture_data", barrel_data)
+		barrel.set("health", 25.0)
+		barrel.set("mass", 30.0)
+		barrel.set("interior_material", inside_mat)
+		barrel.set("break_sound", crack)
+		barrel.set("spawn_on_break", load("res://props/barrel_explosion.tscn"))
+		_add(arena, barrel)
+		for c in [rb, mi, cs]:
+			c.owner = _lab
+
+
+func _destructible(node_name: String, body: Node3D, pos: Vector3) -> Node3D:
+	var d := Node3D.new()
+	d.name = node_name
+	d.set_script(load("res://addons/bala_destruction/destructible.gd"))
+	d.position = pos
+	d.add_child(body)
+	d.set("piece_lifetime", 6.0)
+	d.add_to_group("breakable", true)
+	return d
 
 
 func _label(parent: Node3D, text: String, pos: Vector3) -> void:
