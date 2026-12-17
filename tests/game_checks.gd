@@ -134,6 +134,30 @@ func _run() -> void:
 	var zd1 := zombie.global_position.distance_to(player.global_position)
 	_check(zd1 < zd0 - 0.4 and zombie.anim.current_animation == &"zombie_walk", "зомби кейіпкерге жақындайды (%.1f -> %.1f м)" % [zd0, zd1])
 
+	print("== зомби құлағанда мойны созылмайды (zombie neck stays in place when it falls)")
+	await _park(zombie, zombie.global_position, zombie.global_position + Vector3(0, 0, -1))
+	var zsk := zombie.find_child("Skeleton3D", true, false) as Skeleton3D
+	var sp2 := zsk.find_bone("spine_02")
+	var nk := zsk.find_bone("neck_01")
+	var hd := zsk.find_bone("Head")
+	var rest_hn := zsk.get_bone_global_rest(nk).origin.distance_to(zsk.get_bone_global_rest(hd).origin)
+	zombie.ragdoll.ragdoll(Vector3(0, 0, 60), zombie.global_position + Vector3.UP * 1.4)
+	var spine_dev := 0.0
+	var neck_ratio := 0.0
+	for f in 90:
+		await physics_frame
+		if f < 5:
+			continue
+		var q := zsk.get_bone_pose_rotation(sp2)
+		var qr := zsk.get_bone_rest(sp2).basis.get_rotation_quaternion()
+		spine_dev = maxf(spine_dev, rad_to_deg(q.angle_to(qr)))
+		var hn := zsk.get_bone_global_pose(nk).origin.distance_to(zsk.get_bone_global_pose(hd).origin)
+		neck_ratio = maxf(neck_ratio, hn / rest_hn)
+	_check(spine_dev < 15.0, "құлағанда зомбидің бүкірі жазылады, арқа сүйектері сыбысқа қарсы тартпайды (%.1f°)" % spine_dev)
+	_check(neck_ratio < 1.25, "зомбидің мойны созылмайды (%.2f есе)" % neck_ratio)
+	await _wait_until(func() -> bool: return not zombie.ragdoll.is_ragdoll(), 900)
+	await _frames(120)
+
 	print("== қару алу (pickups)")
 	var sword_pick := lab.get_node("Arena/PickupSword") as Area3D
 	await _stand(sword_pick.global_position + Vector3(0, 0, -2.5), sword_pick.global_position)
@@ -213,7 +237,7 @@ func _run() -> void:
 			if target.ragdoll.state == BalaRagdoll.State.HIT_REACTION:
 				flinched = true
 			await physics_frame
-	_check(seen.has(&"Sword1") and seen.has(&"Sword2"), "қылыш: екі шабу ойналды")
+	_check(seen.has(&"Sword1") and seen.has(&"Sword2"), "қылыш: екі шабу ойналды (%s)" % str(seen.keys()))
 	_check(target.hits_taken - hits0 == 2 and flinched and not target.ragdoll.is_ragdoll(), "екі шабу тиді, манекен шайқалды бірақ құламады")
 	Input.action_press("attack")
 	await _frames(2)
@@ -306,6 +330,21 @@ func _run() -> void:
 	var back := await _wait_until(func() -> bool: return not player.is_down(), 900)
 	_check(back >= 0 and player.state == &"move", "кейіпкер қайта тұрды")
 
+	print("== «Маған жарылыс» қайта-қайта басылса да кейіпкер тұрады (repeated blasts)")
+	var hb := lab.get_node("HitButtons")
+	await _stand(Vector3(-20, 0, 22), Vector3(-20, 0, 26))
+	for gap in [6, 10, 20, 35, 50, 8, 70, 15]:
+		hb.blast_near_player()
+		await _frames(gap)
+	var bup := await _wait_until(func() -> bool: return not player.is_down() and player.state == &"move", 900)
+	_check(bup >= 0, "8 жарылыстан кейін кейіпкер қайта тұрды (%d кадр)" % bup)
+	await _stand(Vector3(-20, 0, 22), Vector3(-20, 0, 26))
+	var bp0 := player.global_position
+	Input.action_press("move_forward")
+	await _frames(30)
+	Input.action_release("move_forward")
+	_check(player.global_position.distance_to(bp0) > 1.0, "жарылыстардан кейін кейіпкер жүреді (%.2f м)" % player.global_position.distance_to(bp0))
+
 	print("== кітапханадағы 101 анимация кейіпкерде (all library clips on the player)")
 	player.equip(&"fists")
 	await _stand(Vector3(0, 0, 2), Vector3(0, 0, 0))
@@ -355,6 +394,25 @@ func _run() -> void:
 	_check(travelled.get("Roll_RM", 0.0) > 3.0 and travelled.get("Sword_Dash_RM", 0.0) > 2.5, "алға жылжитын анимацияда капсула да жылжиды (Roll_RM %.1f м, Sword_Dash_RM %.1f м)" % [travelled.get("Roll_RM", 0.0), travelled.get("Sword_Dash_RM", 0.0)])
 	_check(travelled.get("Idle_Loop", 9.0) < 0.05 and travelled.get("Dance_Loop", 9.0) < 0.05, "орнында ойнайтын анимацияда капсула орнында тұрады")
 
+	print("== тізімнен кез келген анимация басылса, кейін кейіпкер жүреді (moves after every clip)")
+	var ui0 := lab.get_node("GameButtons")
+	var stuck: Array[String] = []
+	for info in infos:
+		var n := StringName(info["name"])
+		await _stand(Vector3(-20, 0, 24), Vector3(-20, 0, 28))
+		if not ui0.play_clip(n):
+			stuck.append("%s (ойнамады)" % n)
+			continue
+		await _frames(20)
+		var p0 := player.global_position
+		Input.action_press("move_forward")
+		await _frames(25)
+		Input.action_release("move_forward")
+		var moved := Vector2(p0.x, p0.z).distance_to(Vector2(player.global_position.x, player.global_position.z))
+		if moved < 0.4 or player.get_emote() != &"" or player.state == &"emote" or player.is_down():
+			stuck.append("%s %.2f м" % [n, moved])
+	_check(stuck.is_empty(), "101 анимацияның әрқайсысынан кейін кейіпкер жүреді, қатып қалмайды (қатқаны: %s)" % str(stuck))
+
 	print("== қабырғадан өтпейді (walls stop the body)")
 	var wall := StaticBody3D.new()
 	var wcs := CollisionShape3D.new()
@@ -394,6 +452,37 @@ func _run() -> void:
 	if deepest_sword > 0.05:
 		through.append("қылыш комбосы %.2f" % deepest_sword)
 	_check(through.is_empty(), "домалау, шабу, ұшу кезінде дене де, капсула да қабырғадан өтпеді (%s)" % str(through))
+	# Қабырғаға жүгіріп барғанда аяқ ұшы, қол, бас қабырғаға кірмейді.
+	# Running into the wall: toes, hands and head stay out of it.
+	var poke: Array[String] = []
+	var poke_worst := 0.0
+	for w in [&"fists", &"sword", &"pistol"]:
+		_arm(w)
+		player.equip(w)
+		for mode in ["walk", "run", "sprint"]:
+			await _stand(Vector3(-20, 0, 25.5), Vector3(-20, 0, 30))
+			player._cam_yaw = 180.0
+			await _frames(3)
+			if mode != "run":
+				Input.action_press(mode)
+			Input.action_press("move_forward")
+			var deep := -9.0
+			for f in 110:
+				await physics_frame
+				for b in player.skeleton.get_bone_count():
+					var bn := player.skeleton.get_bone_name(b)
+					if bn == "root" or bn.begins_with("ik_"):
+						continue
+					var bp := player.skeleton.global_transform * player.skeleton.get_bone_global_pose(b).origin
+					deep = maxf(deep, bp.z - 28.0)
+			Input.action_release("move_forward")
+			Input.action_release("walk")
+			Input.action_release("sprint")
+			poke_worst = maxf(poke_worst, deep)
+			if deep > 0.12:
+				poke.append("%s %s %.2f" % [w, mode, deep])
+	player._cam_yaw = 0.0
+	_check(poke.is_empty(), "қабырғаға жүгіріп барғанда аяқ-қол қабырғаға кірмейді (ең терең %.2f м; %s)" % [poke_worst, str(poke)])
 	var cam := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 	var hip_on_screen := cam.is_position_in_frustum(_hip_world()) and not cam.is_position_behind(_hip_world())
 	_check(hip_on_screen, "камера кейіпкерге қарап тұр (кейіпкер экранда)")

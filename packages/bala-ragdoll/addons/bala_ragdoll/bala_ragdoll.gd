@@ -169,20 +169,22 @@ func _setup() -> void:
 		character_root = get_parent()
 	if not character_body and get_parent() is CollisionObject3D:
 		character_body = get_parent()
-	# Сілтеме берілмесе, көрші AnimationPlayer / AnimationTree-ді өзі табады, әйтпесе
-	# құлағанда анимация ойнай беріп, физикамен таласады (мойын созылады).
-	# Found next to us when not set; otherwise the animation keeps playing while
-	# ragdolled and fights the physics (e.g. a stretched neck).
-	if not animation_tree and get_parent():
+	# AnimationTree жоқ болса және AnimationPlayer берілмесе, көрші AnimationPlayer-ді
+	# өзі табады, әйтпесе құлағанда анимация ойнай беріп, физикамен таласады (мойын
+	# созылады). AnimationTree-ні кейіпкер өзі басқарады, оны өздігінен алмаймыз.
+	# With no AnimationTree and no AnimationPlayer set, the sibling AnimationPlayer is
+	# found; otherwise it keeps playing while ragdolled and fights the physics (e.g. a
+	# stretched neck). An AnimationTree is left to the character's own script.
+	if not animation_tree and not animation_player and get_parent():
+		var has_tree := false
 		for c in get_parent().get_children():
 			if c is AnimationTree:
-				animation_tree = c
-				break
-	if not animation_player and get_parent():
-		for c in get_parent().get_children():
-			if c is AnimationPlayer:
-				animation_player = c
-				break
+				has_tree = true
+		if not has_tree:
+			for c in get_parent().get_children():
+				if c is AnimationPlayer:
+					animation_player = c
+					break
 	_sim = find_simulator(skeleton)
 	if not _sim and build_at_runtime_if_missing:
 		_sim = BalaRagdollBuilder.build(skeleton, build_settings())

@@ -203,6 +203,9 @@ var _gun_blend := 0.0
 var _emote: StringName = &""
 var _emote_timer := 0.0
 var _emote_stuck := 0.0
+var _wall_ahead := 9.0
+var _wall_push := Vector3.ZERO
+var _push_bones: PackedInt32Array = []
 var shots_fired := 0
 var melee_hits := 0
 
@@ -290,6 +293,11 @@ func _physics_process(delta: float) -> void:
 		drop_weapon()
 	if Input.is_action_just_pressed("weapon_next") and not is_down():
 		next_weapon()
+	if _wall_push != Vector3.ZERO and (traversal.is_active() or _emote != &"" or _swimming \
+			or (ledge != null and ledge.is_active()) or (ladder != null and ladder.is_active())):
+		_wall_push = Vector3.ZERO
+		visual.position.x = 0.0
+		visual.position.z = 0.0
 	if ragdoll != null and ragdoll.is_ragdoll():
 		_update_ragdoll(delta)
 		return
@@ -1156,8 +1164,65 @@ func _apply_visual_rotation() -> void:
 	visual.rotation = Vector3(0.0, _yaw, _lean)
 
 
+## Алдағы биік қабырғаға дейінгі арақашықтық (капсула шетінен). Жүгірген адымда
+## аяқ капсуладан 0.3 м алға шығады, сондықтан қабырғаға жақындағанда адымды
+## қысқартамыз, аяқ қабырғаға кірмейді. Distance from the capsule front to a tall
+## wall ahead. A running stride reaches about 0.3 m past the capsule, so near a
+## wall the stride is shortened and the feet never go into it.
+func _measure_wall_ahead() -> void:
+	_wall_ahead = 9.0
+	var hv := Vector3(velocity.x, 0.0, velocity.z)
+	if hv.length() < 0.5 or not is_on_floor():
+		return
+	var dir := hv.normalized()
+	var space := get_world_3d().direct_space_state
+	for h: float in [0.15, 0.6]:
+		var from: Vector3 = global_position + Vector3.UP * h
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 1.2, collision_mask, [get_rid()])
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or (hit.normal as Vector3).y > 0.5:
+			continue
+		var d: float = from.distance_to(hit.position) - 0.3
+		_wall_ahead = minf(_wall_ahead, d)
+
+
+## Қабырғаға тіреліп тұрғанда аяқ ұшы, қол не бас қабырғаға кірсе, модельді сәл
+## кейін жылжытамыз (капсула орнында қалады). When a toe, hand or the head pokes
+## into a wall the character is pressed against, the model is nudged back a little
+## (the capsule stays where it is).
+func _update_wall_push(delta: float) -> void:
+	var want := Vector3.ZERO
+	if skeleton != null and is_on_floor() and _emote == &"" and _roll_timer <= 0.0 and not _sliding:
+		if _push_bones.is_empty():
+			for bn in ["ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r", "foot_l", "foot_r", "hand_l", "hand_r", "head", "Head"]:
+				var b := skeleton.find_bone(bn)
+				if b >= 0:
+					_push_bones.append(b)
+		var fwd := _facing_dir()
+		var from := global_position + Vector3.UP * 0.15
+		var q := PhysicsRayQueryParameters3D.create(from, from + fwd * 0.9, collision_mask, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and (hit.normal as Vector3).y < 0.5:
+			var n := Vector3((hit.normal as Vector3).x, 0.0, (hit.normal as Vector3).z).normalized()
+			var hp: Vector3 = hit.position
+			var deepest := 0.0
+			for b in _push_bones:
+				var p := skeleton.global_transform * skeleton.get_bone_global_pose(b).origin - _wall_push
+				deepest = maxf(deepest, (hp - p).dot(n))
+			if deepest > 0.0:
+				want = n * minf(deepest + 0.03, 0.35)
+	_wall_push = _wall_push.lerp(want, clampf(12.0 * delta, 0.0, 1.0))
+	visual.position.x = _wall_push.x
+	visual.position.z = _wall_push.z
+
+
 func _update_animation() -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
+	_measure_wall_ahead()
+	_update_wall_push(get_physics_process_delta_time())
+	if _wall_ahead < 0.6:
+		# Қабырға алдында адым қысқарады. Short steps right in front of a wall.
+		speed = minf(speed, lerpf(walk_speed, speed, clampf((_wall_ahead - 0.1) / 0.5, 0.0, 1.0)))
 	anim_tree.set("parameters/Move/locomotion/blend_position", speed)
 	anim_tree.set("parameters/Move/crouch/blend_position", speed)
 	anim_tree.set("parameters/Move/stance/blend_amount", _stance)
