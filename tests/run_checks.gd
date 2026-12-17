@@ -533,6 +533,104 @@ func _run() -> void:
 		_check(vaulted, "%s: vaults the fence by itself" % lbl)
 		_check(player.global_position.z < -23.4 and stuck_frames < 10, "%s: cleared the fence, never stuck (z=%.2f, stuck %d)" % [lbl, player.global_position.z, stuck_frames])
 
+	print("== Swim: up the pool steps, into the water, dive, walk out")
+	player._cam_yaw = 0.0
+	await _place(Vector3(-15, 0.05, -21.5))
+	Input.action_press("move_forward")
+	var swim_on := false
+	for i in 300:
+		await physics_frame
+		if player.is_swimming():
+			swim_on = true
+			break
+	_check(swim_on, "walks into the pool and starts swimming")
+	await _frames(40)
+	Input.action_release("move_forward")
+	_check(String(playback.get_current_node()) == "Swim", "anim state Swim (%s)" % playback.get_current_node())
+	var sy := player.global_position.y
+	_check(sy > 0.15 and sy < 0.7 and player.global_position.z < -29.0, "floats at the surface and swims forward (y=%.2f z=%.2f)" % [sy, player.global_position.z])
+	Input.action_press("crouch")
+	await _frames(40)
+	Input.action_release("crouch")
+	var dy := player.global_position.y
+	_check(dy < sy - 0.15, "dives while crouch is held (%.2f -> %.2f)" % [sy, dy])
+	await _frames(90)
+	_check(player.global_position.y > dy + 0.05 and player.is_swimming(), "floats back up (y=%.2f)" % player.global_position.y)
+	Input.action_press("move_back")
+	var walked_out := false
+	for i in 600:
+		await physics_frame
+		if not player.is_swimming() and player.global_position.y > 0.8:
+			walked_out = true
+			break
+	Input.action_release("move_back")
+	_check(walked_out, "swims back and walks out up the pool steps (y=%.2f)" % player.global_position.y)
+
+	print("== Swim: jump at the pool wall to get out")
+	player._cam_yaw = 0.0
+	await _place(Vector3(-15, 0.4, -33.2))
+	await _frames(30)
+	_check(player.is_swimming(), "swimming near the back wall")
+	Input.action_press("move_forward")
+	await _frames(3)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	var climbed_out := false
+	for i in 90:
+		await physics_frame
+		if tv.is_active():
+			climbed_out = true
+		elif climbed_out:
+			break
+	Input.action_release("move_forward")
+	await _frames(40)
+	_check(climbed_out and not player.is_swimming() and player.global_position.y > 1.5, "climbs out onto the pool deck (y=%.2f)" % player.global_position.y)
+
+	print("== Ladder: up the 3.6 m tower")
+	player._cam_yaw = 0.0
+	var lc: LadderClimb = player.get_node("LadderClimb")
+	await _place(Vector3(-22, 0.05, -26.5))
+	Input.action_press("move_forward")
+	var lad_on := false
+	var lad_worst := 0.0
+	var lad_state := ""
+	for i in 420:
+		await physics_frame
+		if lc.is_active():
+			lad_on = true
+		if lc.get_phase() == LadderClimb.CLIMB and lc.get_ik_weight() > 0.99:
+			lad_state = String(playback.get_current_node())
+			await skel.skeleton_updated
+			var limbs := ["hand_l", "hand_r", "foot_l", "foot_r"]
+			for h in 4:
+				var lp := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(limbs[h])).origin
+				lad_worst = maxf(lad_worst, lp.distance_to(lc.get_limb_target(h)))
+		if lad_on and not lc.is_active():
+			break
+	Input.action_release("move_forward")
+	await _frames(20)
+	_check(lad_on, "walking into the ladder starts climbing")
+	_check(lad_state == "Ladder", "anim state Ladder while climbing (%s)" % lad_state)
+	_check(lad_worst < 0.08, "hands and feet stay on the rungs (worst %.3f m)" % lad_worst)
+	_check(absf(player.global_position.y - 3.6) < 0.1 and player.is_on_floor(), "climbs off onto the 3.6 m tower (y=%.2f)" % player.global_position.y)
+
+	print("== Ladder: climb a bit and come back down")
+	await _place(Vector3(-22, 0.05, -26.5))
+	Input.action_press("move_forward")
+	await _frames(90)
+	Input.action_release("move_forward")
+	var mid := player.global_position.y
+	_check(lc.is_active() and mid > 0.8, "on the ladder half way up (y=%.2f)" % mid)
+	Input.action_press("move_back")
+	for i in 240:
+		await physics_frame
+		if not lc.is_active():
+			break
+	Input.action_release("move_back")
+	await _frames(20)
+	_check(not lc.is_active() and player.is_on_floor() and player.global_position.y < 0.1, "climbs down and steps off at the bottom (y=%.2f)" % player.global_position.y)
+
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 

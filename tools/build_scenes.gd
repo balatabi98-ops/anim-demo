@@ -91,6 +91,13 @@ func _build_player() -> void:
 	root.add_child(lh)
 	_own(lh, root)
 
+	# Баспалдаққа өрмелеу (addons/ladder_climb). Ladder climbing with hand and foot IK.
+	var lc := Node.new()
+	lc.name = "LadderClimb"
+	lc.set_script(load("res://addons/ladder_climb/ladder_climb.gd"))
+	root.add_child(lc)
+	_own(lc, root)
+
 	# Рэгдолл (addons/bala_ragdoll): физикалық сүйектер ойын басталғанда жасалады.
 	# Ragdoll: physical bones are built when the game starts (build_at_runtime_if_missing).
 	var rd := Node.new()
@@ -222,6 +229,18 @@ func _hang() -> AnimationNodeBlendTree:
 	return bt
 
 
+## Жүзу: орнында қалқу (swim_idle) мен алға жүзу (swim_fwd). Swim idle and stroke.
+func _swim() -> AnimationNodeBlendTree:
+	var bt := AnimationNodeBlendTree.new()
+	bt.add_node(&"tread", _anim_node(&"swim_idle"), Vector2(0, 0))
+	bt.add_node(&"stroke", _anim_node(&"swim_fwd"), Vector2(0, 150))
+	bt.add_node(&"blend", AnimationNodeBlend2.new(), Vector2(250, 50))
+	bt.connect_node(&"blend", 0, &"tread")
+	bt.connect_node(&"blend", 1, &"stroke")
+	bt.connect_node(&"output", 0, &"blend")
+	return bt
+
+
 ## Жүгіріп секіру: адым-секіру (jump_run) мен тізені көтеру (jump) араласады.
 ## Үлесі: parameters/Jump/tuck/blend_amount (player.gd: running_jump_tuck).
 ## Running jump: the stride leap mixed with a little of the knee-tuck jump.
@@ -345,6 +364,12 @@ func _state_machine() -> AnimationNodeStateMachine:
 	# Wall run-up: the running leap pose; LedgeHang IK plants the foot on the wall.
 	sm.add_node(&"WallRun", _timed(&"jump_run"), Vector2(100, 560))
 	sm.add_node(&"Roll", _timed(&"roll_land"), Vector2(750, 360))
+	# Жүзу: орнында қалқу мен алға жүзу араласады (parameters/Swim/blend/blend_amount).
+	# Swimming: treading water mixed with the forward stroke by speed.
+	sm.add_node(&"Swim", _swim(), Vector2(300, 600))
+	# Баспалдақ: тұру позасы, қол-аяқты LadderClimb IK басқыштарға қояды.
+	# Ladder: the idle pose; LadderClimb IK puts hands and feet on the rungs.
+	sm.add_node(&"Ladder", _anim_node(&"idle"), Vector2(500, 600))
 	sm.add_node(&"Slide", _anim_node(&"slide"), Vector2(550, 480))
 	sm.add_node(&"SlideExit", _anim_node(&"slide_exit"), Vector2(750, 480))
 	# Жұдырық комбосы. Punch combo (jab, cross, hook).
@@ -365,7 +390,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"WallRun", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp", &"Sword1", &"Sword2", &"Sword3", &"Emote"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"WallRun", &"Swim", &"Ladder", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp", &"Sword1", &"Sword2", &"Sword3", &"Emote"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
 	# JumpStand blends into the crouch over exactly the wind-up time.
@@ -373,7 +398,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	# Fades into Fall stay short: travel() waits for a running fade and landings must not lag.
 	var xfade := {
 		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
-		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"WallRun": 0.1, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
+		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"WallRun": 0.1, &"Swim": 0.3, &"Ladder": 0.2, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
 		&"Attack1": 0.1, &"Attack2": 0.08, &"Attack3": 0.08, &"GetUp": 0.1,
 		&"Sword1": 0.1, &"Sword2": 0.08, &"Sword3": 0.1, &"Emote": 0.25,
 	}
@@ -542,6 +567,17 @@ func _build_lab() -> void:
 	# Секіріп қол жетпейтін қабырға: жүгіріп кеп, табанмен басып, жиекті ұстап шығу.
 	# Too high to reach with a jump: run in, plant a foot on it and climb out.
 	_capped_wall("WallRun", Vector3(0, 0, -33), Vector3(4.0, 2.9, 1.6), "brick", "2.9 м\nжүгіріп кеп, қабырғаны басып шық")
+	# Бассейн: сырттан баспалдақпен шығып, ішкі сатымен суға түсесің. Тереңдігі 1.45 м.
+	# Pool: walk up the outer steps, down the inner steps into 1.45 m deep water.
+	_pool(Vector3(-15, 0, -26.0))
+	# Баспалдақпен 3.6 м мұнараға. Ladder up a 3.6 m tower.
+	_capped_wall("LadderTower", Vector3(-22, 0, -30.0), Vector3(2.4, 3.6, 2.4), "concrete", "3.6 м\nбаспалдақпен шық")
+	var lad := Node3D.new()
+	lad.name = "Ladder"
+	lad.set_script(load("res://addons/ladder_climb/ladder.gd"))
+	lad.position = Vector3(-22, 0, -28.8 + 0.04)
+	_add(_geo, lad)
+	lad.set("height", 3.6)
 	# Биік кірпіш қабырға. Tall brick wall.
 	_capped_wall("Wall", Vector3(13, 0, -12), Vector3(0.5, 4.0, 14), "brick", "Қабырға 4 м")
 	_stairs(Vector3(-14, 0, -3), 8, 0.2, 0.35, 2.4)
@@ -939,6 +975,52 @@ func _label(parent: Node3D, text: String, pos: Vector3) -> void:
 
 ## Бетон баспалдақ + көрінбейтін еңіс (кейіпкер оңай көтеріледі) + металл тұтқа.
 ## Concrete steps, invisible ramp collision so walking up is smooth, steel handrail.
+## Бассейн: төрт қабырға (1.6 м), сыртында баспалдақ, ішінде суға түсетін саты, су.
+## origin - алдыңғы (+Z) қабырғаның сыртқы ортасы, бассейн -Z жаққа созылады.
+## Pool: four 1.6 m walls, outer stairs, inner steps into the water. origin is the
+## outer middle of the front (+Z) wall; the pool extends toward -Z.
+func _pool(origin: Vector3) -> void:
+	var inner := Vector2(6.0, 8.0)
+	var wall_h := 1.6
+	var t := 0.4
+	var cz := origin.z - t - inner.y * 0.5
+	_capped_wall("PoolWallFront", Vector3(origin.x, 0, origin.z - t * 0.5), Vector3(inner.x + 2 * t, wall_h, t), "concrete", "")
+	# Арты кең: судан жиекке қарап секіріп шығуға болады. The back is a wide deck you
+	# can climb onto from the water.
+	var deck := 1.4
+	_capped_wall("PoolWallBack", Vector3(origin.x, 0, cz - inner.y * 0.5 - deck * 0.5), Vector3(inner.x + 2 * t, wall_h, deck), "concrete", "")
+	_capped_wall("PoolWallLeft", Vector3(origin.x - inner.x * 0.5 - t * 0.5, 0, cz), Vector3(t, wall_h, inner.y), "concrete", "")
+	_capped_wall("PoolWallRight", Vector3(origin.x + inner.x * 0.5 + t * 0.5, 0, cz), Vector3(t, wall_h, inner.y), "concrete", "")
+	# Сырттағы баспалдақ қабырғаға дейін. Outer stairs up to the front wall.
+	_stairs(Vector3(origin.x, 0, origin.z + 8 * 0.35), 8, 0.2, 0.35, 2.0)
+	# Ішкі саты: жоғарыдан суға қарай төмендейді. Inner steps going down into the water.
+	var body := StaticBody3D.new()
+	body.name = "PoolSteps"
+	body.position = Vector3(origin.x, 0, origin.z - t)
+	_add(_geo, body)
+	var n := 7
+	var run := 0.35
+	for i in n:
+		var h := wall_h - 0.2 * (i + 1)
+		_box_mesh(body, "Step%d" % i, Vector3(0, h * 0.5, -run * (i + 0.5)), Vector3(2.0, h, run), "concrete")
+	var cs := CollisionShape3D.new()
+	cs.name = "Ramp"
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = PackedVector3Array([
+		Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(-1, wall_h - 0.2, 0), Vector3(1, wall_h - 0.2, 0),
+		Vector3(-1, 0, -run * n), Vector3(1, 0, -run * n),
+	])
+	cs.shape = hull
+	_add(body, cs)
+	var water := Node3D.new()
+	water.name = "Water"
+	water.set_script(load("res://addons/water_swim/water_volume.gd"))
+	water.position = Vector3(origin.x, 0, cz)
+	_add(_geo, water)
+	water.set("size", Vector3(inner.x, 1.45, inner.y))
+	_label(body, "Бассейн 1.45 м\nсуға түс, жүз", Vector3(0, wall_h + 0.9, 0.4))
+
+
 func _stairs(base: Vector3, count: int, rise: float, run: float, width: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Stairs"

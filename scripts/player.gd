@@ -96,6 +96,21 @@ signal shot_fired(target: Node)
 @export_range(0.0, 1.0) var hang_legs := 0.3
 ## Тартылғанда тізе көтеріледі. Knees come up during the pull-up.
 @export_range(0.0, 1.0) var pull_legs := 0.8
+@export_group("Swim")
+## Су осыдан тереңдесе (табаннан су бетіне дейін) жүземіз. Swim when the water above
+## the feet is deeper than this.
+@export var swim_depth := 1.25
+## Жүзгенде табан су бетінен қаншалық төмен. Feet depth below the surface while swimming.
+@export var float_depth := 1.08
+## Орнында қалқығанда (тік тұрғанда) табанның тереңдігі. Feet depth while treading water.
+@export var float_depth_idle := 1.35
+## Тайыз жерде (баспалдақта) жүзу бітеді. Stop swimming on the floor when shallower.
+@export var leave_depth := 1.05
+@export var swim_speed := 2.0
+@export var swim_fast_speed := 3.0
+@export var swim_accel := 5.0
+## Шомылу: отыру батырмасы басылып тұрса төмен кетеміз. Dive speed while crouch is held.
+@export var dive_speed := 1.2
 @export_group("Camera")
 @export var look_sensitivity := 0.25
 @export var touch_look_sensitivity := 0.35
@@ -114,6 +129,7 @@ signal shot_fired(target: Node)
 @onready var skeleton: Skeleton3D = $Visual/Character/Armature/Skeleton3D
 @onready var body_shape: CollisionShape3D = $CollisionShape3D
 @onready var ragdoll: BalaRagdoll = get_node_or_null("BalaRagdoll")
+@onready var ladder: LadderClimb = get_node_or_null("LadderClimb")
 
 ## Қозғалыс араласуы: [араласу нүктесі м/с, анимацияның табиғи жылдамдығы м/с].
 ## Табиғи жылдамдық = жердегі аяқтың анимациядағы жылжу жылдамдығы (өлшенген).
@@ -192,6 +208,8 @@ var _pistol_model: Node3D
 
 var _down_timer := 0.0 # денесі тынышталған соң өткен уақыт (time since the body settled)
 var _getup_timer := 0.0
+var _swimming := false
+var _swim_blend := 0.0
 
 
 func _ready() -> void:
@@ -215,6 +233,11 @@ func _ready() -> void:
 		ledge.climb_over_started.connect(_on_climb_over_started)
 		ledge.wall_run_started.connect(_on_wall_run_started)
 		ledge.hang_finished.connect(_on_hang_finished)
+	if ladder != null:
+		ladder.skeleton = skeleton
+		ladder.ladder_started.connect(_on_ladder_started)
+		ladder.exit_started.connect(_on_ladder_exit_started)
+		ladder.ladder_finished.connect(_on_ladder_finished)
 	if ragdoll != null:
 		ragdoll.recovery_started.connect(_on_recovery_started)
 		ragdoll.ragdoll_started.connect(_on_ragdoll_started)
@@ -305,6 +328,17 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta)
 		return
 
+	if ladder != null and ladder.is_active():
+		# Баспалдақта: денені LadderClimb қозғайды. On a ladder: LadderClimb moves the body.
+		ladder.update_input(move_dir * amount, Input.is_action_just_pressed("jump"))
+		_jump_buf = 0.0
+		_face(ladder.get_direction(), delta * 2.0)
+		_update_camera(delta)
+		return
+
+	if _update_swim(move_dir, amount, delta):
+		return
+
 	var target_speed := _speed_for(amount)
 	# Өткен кадрдағы түбір қозғалысын алып тастаймыз, ол жиналып қалмасын.
 	# Remove last frame's root motion so it does not pile up in the velocity.
@@ -348,6 +382,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
 		hvel = hvel.move_toward(move_dir * maxf(target_speed, hvel.length()), air_control * delta)
+
+	# Баспалдаққа қарай жүрсек, өрмелей бастаймыз. Walking into a ladder starts climbing.
+	if on_floor and ladder != null and not _sliding and _attack_step == 0 and ladder.try_attach(move_dir * amount):
+		return
 
 	# Секіру: алдымен кедергіден өтуге тырысамыз. Jump: try traversal first.
 	if _jump_buf > 0.0 and (_coyote > 0.0 or on_floor) and _windup <= 0.0:
@@ -1242,3 +1280,96 @@ func _update_hang_animation(delta: float) -> void:
 ## HUD үшін жылдамдық. (Horizontal speed for the HUD.)
 func get_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
+
+
+# ------------------------------------------------------------------ swim
+
+## Су ішінде жүзу. true: бұл кадрды жүзу басқарды. Swimming; true when it handled the frame.
+func _update_swim(move_dir: Vector3, amount: float, delta: float) -> bool:
+	var depth := WaterVolume.depth_at(get_tree(), global_position)
+	if not _swimming:
+		if depth <= swim_depth:
+			return false
+		_start_swim()
+	elif depth < 0.0 or (depth < leave_depth and is_on_floor()):
+		_stop_swim()
+		return false
+	# Жиекке қарап секірсек, судан шығамыз (жиекке көтерілу). Jump at the edge to climb out.
+	if Input.is_action_just_pressed("jump") and amount > 0.1 and traversal.try_start(move_dir, 0.0):
+		_stop_swim()
+		return true
+	var target := (swim_fast_speed if Input.is_action_pressed("sprint") else swim_speed) * amount
+	var hvel := Vector3(velocity.x, 0.0, velocity.z).move_toward(move_dir * target, swim_accel * delta)
+	var vy := velocity.y
+	if Input.is_action_pressed("crouch"):
+		vy = move_toward(vy, -dive_speed, 6.0 * delta)
+	else:
+		# Қалқу: табанды float_depth тереңдікте ұстаймыз. Buoyancy holds the feet at float_depth.
+		var fd := lerpf(float_depth_idle, float_depth, _swim_blend)
+		vy = move_toward(vy, clampf((depth - fd) * 3.0, -2.0, 1.5), 8.0 * delta)
+	velocity = Vector3(hvel.x, vy, hvel.z)
+	move_and_slide()
+	if amount > 0.05:
+		_face(move_dir, delta * 0.6)
+	else:
+		_lean = lerpf(_lean, 0.0, 8.0 * delta)
+		_apply_visual_rotation()
+	_swim_blend = move_toward(_swim_blend, clampf(hvel.length() / swim_speed, 0.0, 1.0), 4.0 * delta)
+	anim_tree.set("parameters/Swim/blend/blend_amount", _swim_blend)
+	_set_state(&"Swim")
+	_update_camera(delta)
+	return true
+
+
+func _start_swim() -> void:
+	_swimming = true
+	if _sliding:
+		_sliding = false
+	_crouched = false
+	var cap := body_shape.shape as CapsuleShape3D
+	if cap != null:
+		cap.height = stand_height
+		body_shape.position.y = stand_height * 0.5
+	_attack_step = 0
+	_roll_timer = 0.0
+	_land_timer = 0.0
+	_windup = 0.0
+	_air_time = 0.0
+	_jumped = false
+	# Суға түскенде құлау тез басылады. Water stops a fall quickly.
+	velocity.y *= 0.35
+
+
+func _stop_swim() -> void:
+	_swimming = false
+	_swim_blend = 0.0
+
+
+## Жүзіп жүр ме. (Swimming now?)
+func is_swimming() -> bool:
+	return _swimming
+
+
+# ------------------------------------------------------------------ ladder
+
+func _on_ladder_started() -> void:
+	velocity = Vector3.ZERO
+	_jumped = false
+	_air_time = 0.0
+	_set_state(&"Ladder")
+
+
+func _on_ladder_exit_started(duration: float) -> void:
+	var anim_len := anim_player.get_animation(&"ledge_climb").length
+	anim_tree.set("parameters/LedgeClimb/speed/scale", anim_len / duration)
+	_set_state(&"LedgeClimb")
+
+
+func _on_ladder_finished(on_top: bool) -> void:
+	_jumped = false
+	if on_top:
+		_air_time = 0.0
+		_set_state(&"Move")
+	else:
+		_air_time = 0.2
+		_set_state(&"Move" if is_on_floor() else &"Fall")

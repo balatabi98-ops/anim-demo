@@ -50,6 +50,9 @@ const CLIPS := {
 	"ninja_jump_loop": ["ual2", "NinjaJump_Idle_Loop", true, false],
 	"ninja_jump_land": ["ual2", "NinjaJump_Land", false, false],
 	"rail_idle": ["ual2", "Idle_Rail_Loop", true, false],
+	# Жүзу. Swimming (treading water and the forward stroke).
+	"swim_idle": ["ual1", "Swim_Idle_Loop", true, false],
+	"swim_fwd": ["ual1", "Swim_Fwd_Loop", true, false],
 	"tpose": ["ual2", "A_TPose", false, false],
 	# Жұдырықпен соққы комбосы (зертханадағы F / ✊ батырма). Punch combo for the lab.
 	"punch_jab": ["ual1", "Punch_Jab", false, false],
