@@ -205,6 +205,7 @@ var _emote_timer := 0.0
 var _emote_stuck := 0.0
 var _wall_ahead := 9.0
 var _wall_push := Vector3.ZERO
+var _front_wall := 9.0
 var _push_bones: PackedInt32Array = []
 var shots_fired := 0
 var melee_hits := 0
@@ -876,7 +877,13 @@ func _resolve_target(collider: Object) -> Node:
 ## Тапанша ұстағанда жоғарғы дене тапанша позасында. Upper body holds the pistol.
 func _update_gun_layers(delta: float) -> void:
 	var want := 1.0 if weapon == PISTOL else 0.0
-	_gun_blend = move_toward(_gun_blend, want, delta * 5.0)
+	# Қабырғаға тығыз тұрса, тапаншаны түсіріп ұстайды (қол қабырғаға кірмейді).
+	# Right against a wall the pistol is lowered so the arms stay out of it.
+	var rate := 5.0
+	if _front_wall < 0.45 + Vector2(velocity.x, velocity.z).length() * 0.15:
+		want = 0.0
+		rate = 10.0
+	_gun_blend = move_toward(_gun_blend, want, delta * rate)
 	anim_tree.set("parameters/Move/gun_hold/blend_amount", _gun_blend)
 
 
@@ -1192,11 +1199,12 @@ func _measure_wall_ahead() -> void:
 ## (the capsule stays where it is).
 func _update_wall_push(delta: float) -> void:
 	var want := Vector3.ZERO
+	_front_wall = 9.0
 	if skeleton != null and is_on_floor() and _emote == &"" and _roll_timer <= 0.0 and not _sliding:
 		if _push_bones.is_empty():
-			for bn in ["ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r", "foot_l", "foot_r", "hand_l", "hand_r", "head", "Head"]:
-				var b := skeleton.find_bone(bn)
-				if b >= 0:
+			for b in skeleton.get_bone_count():
+				var bn := skeleton.get_bone_name(b)
+				if bn != "root" and not bn.begins_with("ik_"):
 					_push_bones.append(b)
 		var fwd := _facing_dir()
 		var from := global_position + Vector3.UP * 0.15
@@ -1205,6 +1213,7 @@ func _update_wall_push(delta: float) -> void:
 		if not hit.is_empty() and (hit.normal as Vector3).y < 0.5:
 			var n := Vector3((hit.normal as Vector3).x, 0.0, (hit.normal as Vector3).z).normalized()
 			var hp: Vector3 = hit.position
+			_front_wall = from.distance_to(hp) - 0.3
 			var deepest := 0.0
 			for b in _push_bones:
 				var p := skeleton.global_transform * skeleton.get_bone_global_pose(b).origin - _wall_push
