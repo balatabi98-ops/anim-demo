@@ -1223,8 +1223,8 @@ func _update_wall_push(delta: float) -> void:
 				var p := skeleton.global_transform * skeleton.get_bone_global_pose(b).origin - _wall_push
 				deepest = maxf(deepest, (hp - p).dot(n))
 			if deepest > 0.0:
-				want = n * minf(deepest + 0.03, 0.35)
-	_wall_push = _wall_push.lerp(want, clampf(12.0 * delta, 0.0, 1.0))
+				want = n * minf(deepest + 0.06, 0.35)
+	_wall_push = _wall_push.lerp(want, clampf(20.0 * delta, 0.0, 1.0))
 	visual.position.x = _wall_push.x
 	visual.position.z = _wall_push.z
 
@@ -1233,9 +1233,11 @@ func _update_animation() -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	_measure_wall_ahead()
 	_update_wall_push(get_physics_process_delta_time())
-	if _wall_ahead < 0.6:
-		# Қабырға алдында адым қысқарады. Short steps right in front of a wall.
-		speed = minf(speed, lerpf(walk_speed, speed, clampf((_wall_ahead - 0.1) / 0.5, 0.0, 1.0)))
+	var window := 0.35 + speed * 0.12
+	if _wall_ahead < window:
+		# Қабырға алдында адым қысқарады (жылдам болса, ертерек). Short steps right in
+		# front of a wall, starting earlier the faster we go.
+		speed = minf(speed, lerpf(walk_speed, speed, clampf((_wall_ahead - 0.1) / (window - 0.1), 0.0, 1.0)))
 	anim_tree.set("parameters/Move/locomotion/blend_position", speed)
 	anim_tree.set("parameters/Move/crouch/blend_position", speed)
 	anim_tree.set("parameters/Move/stance/blend_amount", _stance)
