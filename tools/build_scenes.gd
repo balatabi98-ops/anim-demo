@@ -63,6 +63,9 @@ func _build_player() -> void:
 	tree.root_node = NodePath("../Visual/Character")
 	tree.anim_player = NodePath("../AnimationPlayer")
 	tree.tree_root = _state_machine()
+	# Анимацияның алға жылжуы (root сүйегі) капсулаға беріледі, дене капсуладан кетпейді.
+	# The clip's travel (root bone) moves the capsule, so the mesh never leaves it.
+	tree.root_motion_track = NodePath("Armature/Skeleton3D:root")
 	tree.active = true
 
 	var tv := Node.new()
@@ -249,12 +252,13 @@ func _soft_land() -> AnimationNodeBlendTree:
 	return bt
 
 
-## Анимациялардың табиғи жылдамдығы (аяқ жерде сырғымайтын жылдамдық, м/с).
-## tools/build_character.gd арқылы өлшенген. Natural root speeds of the loops.
-const WALK_NATURAL := 0.96
-const RUN_NATURAL := 5.8
-const SPRINT_NATURAL := 7.3
-const CROUCH_NATURAL := 0.56
+## Араласу нүктелері ойыншының жылдамдықтарында тұрады (LabPlayer.LOCO_POINTS).
+## Аяқ сырғымауы үшін ойнату қарқынын player.gd өзі түзейді.
+## Blend points sit at the player's speeds; player.gd scales the playback so feet stay planted.
+const WALK_POINT := 1.1
+const RUN_POINT := 5.5
+const SPRINT_POINT := 7.0
+const CROUCH_POINT := 1.1
 
 
 func _locomotion() -> AnimationNodeBlendTree:
@@ -262,15 +266,15 @@ func _locomotion() -> AnimationNodeBlendTree:
 	space.min_space = 0.0
 	space.max_space = 8.0
 	space.add_blend_point(_anim_node(&"idle"), 0.0, -1, &"idle")
-	space.add_blend_point(_anim_node(&"walk"), WALK_NATURAL, -1, &"walk")
-	space.add_blend_point(_anim_node(&"run"), RUN_NATURAL, -1, &"run")
-	space.add_blend_point(_anim_node(&"sprint"), SPRINT_NATURAL, -1, &"sprint")
+	space.add_blend_point(_anim_node(&"walk"), WALK_POINT, -1, &"walk")
+	space.add_blend_point(_anim_node(&"run"), RUN_POINT, -1, &"run")
+	space.add_blend_point(_anim_node(&"sprint"), SPRINT_POINT, -1, &"sprint")
 	# Отырып жүру: crouch_idle -> crouch_walk. Crouch locomotion.
 	var crouch := AnimationNodeBlendSpace1D.new()
 	crouch.min_space = 0.0
 	crouch.max_space = 2.0
 	crouch.add_blend_point(_anim_node(&"crouch_idle"), 0.0, -1, &"crouch_idle")
-	crouch.add_blend_point(_anim_node(&"crouch_walk"), CROUCH_NATURAL, -1, &"crouch_walk")
+	crouch.add_blend_point(_anim_node(&"crouch_walk"), CROUCH_POINT, -1, &"crouch_walk")
 	var bt := AnimationNodeBlendTree.new()
 	bt.add_node(&"locomotion", space, Vector2(0, 0))
 	bt.add_node(&"crouch", crouch, Vector2(0, 150))

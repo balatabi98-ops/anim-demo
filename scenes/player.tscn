@@ -123,7 +123,7 @@ blend_point_0/node = SubResource("AnimationNodeAnimation_j2b1d")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"crouch_idle"
 blend_point_1/node = SubResource("AnimationNodeAnimation_cs1tg")
-blend_point_1/pos = 0.56
+blend_point_1/pos = 1.1
 blend_point_1/name = &"crouch_walk"
 
 [sub_resource type="AnimationNodeBlend2" id="AnimationNodeBlend2_giy8y"]
@@ -170,13 +170,13 @@ blend_point_0/node = SubResource("AnimationNodeAnimation_4gjji")
 blend_point_0/pos = 0.0
 blend_point_0/name = &"idle"
 blend_point_1/node = SubResource("AnimationNodeAnimation_u2ulf")
-blend_point_1/pos = 0.96
+blend_point_1/pos = 1.1
 blend_point_1/name = &"walk"
 blend_point_2/node = SubResource("AnimationNodeAnimation_6e8lb")
-blend_point_2/pos = 5.8
+blend_point_2/pos = 5.5
 blend_point_2/name = &"run"
 blend_point_3/node = SubResource("AnimationNodeAnimation_2gdjj")
-blend_point_3/pos = 7.3
+blend_point_3/pos = 7.0
 blend_point_3/name = &"sprint"
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_lxlsd"]
@@ -1980,27 +1980,28 @@ transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition
 [sub_resource type="SphereShape3D" id="SphereShape3D_88264"]
 radius = 0.2
 
-[node name="Player" type="CharacterBody3D" unique_id=1682583354]
+[node name="Player" type="CharacterBody3D" unique_id=4513985]
 collision_layer = 2
 collision_mask = 5
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
 script = ExtResource("1_tuyoq")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=323887921]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1039851387]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_3v2ag")
 
-[node name="Visual" type="Node3D" parent="." unique_id=50648290]
+[node name="Visual" type="Node3D" parent="." unique_id=1415791737]
 
 [node name="Character" type="Node3D" parent="Visual" unique_id=1045522018 instance=ExtResource("2_fjrip")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=721215699]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1571424609]
 root_node = NodePath("../Visual/Character")
 libraries/ = ExtResource("3_smehm")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=698506307]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=798309778]
 root_node = NodePath("../Visual/Character")
+root_motion_track = NodePath("Armature/Skeleton3D:root")
 tree_root = SubResource("AnimationNodeStateMachine_dgm5y")
 anim_player = NodePath("../AnimationPlayer")
 parameters/Hang/legs/blend_amount = 0.0
@@ -2022,7 +2023,7 @@ parameters/Move/gun_reload/request = 0
 parameters/Roll/speed/scale = 1.0
 parameters/Vault/speed/scale = 1.0
 
-[node name="TraversalVault" type="Node" parent="." unique_id=1421159989]
+[node name="TraversalVault" type="Node" parent="." unique_id=448439080]
 script = ExtResource("4_ur7pv")
 vault_apex_time = 0.33
 vault_land_time = 0.58
@@ -2031,25 +2032,25 @@ mantle_reach_time = 0.25
 mantle_over_time = 0.72
 debug_draw = true
 
-[node name="LedgeHang" type="Node" parent="." unique_id=476268562]
+[node name="LedgeHang" type="Node" parent="." unique_id=1675919659]
 script = ExtResource("5_y4r1p")
 left_arm = PackedStringArray("upperarm_l", "lowerarm_l", "hand_l")
 right_arm = PackedStringArray("upperarm_r", "lowerarm_r", "hand_r")
 
-[node name="BalaRagdoll" type="Node" parent="." unique_id=910670948]
+[node name="BalaRagdoll" type="Node" parent="." unique_id=292212167]
 script = ExtResource("6_d2wvv")
 recover_blend_time = 0.5
 max_ragdoll_time = 5.0
 
-[node name="CameraPivot" type="Node3D" parent="." unique_id=926611478]
+[node name="CameraPivot" type="Node3D" parent="." unique_id=929172810]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=649079172]
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1559835785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
 shape = SubResource("SphereShape3D_88264")
 spring_length = 3.6
 margin = 0.15
 
-[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=2099956919]
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=639608233]
 current = true
 fov = 70.0

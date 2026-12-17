@@ -9,32 +9,32 @@
 radius = 0.3
 height = 1.8
 
-[node name="Dummy" type="CharacterBody3D" unique_id=741770605]
+[node name="Dummy" type="CharacterBody3D" unique_id=1075815014]
 collision_layer = 4
 collision_mask = 7
 script = ExtResource("1_w4gkx")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1513624762]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=91542618]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_vk0ha")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1044933158]
+[node name="Visual" type="Node3D" parent="." unique_id=1216304031]
 
 [node name="Character" type="Node3D" parent="Visual" unique_id=1045522018 instance=ExtResource("2_fva3d")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1634003344]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1031016522]
 root_node = NodePath("../Visual/Character")
 libraries/ = ExtResource("3_v72lb")
 playback_default_blend_time = 0.25
 
-[node name="BalaRagdoll" type="Node" parent="." unique_id=289827209]
+[node name="BalaRagdoll" type="Node" parent="." unique_id=242153398]
 script = ExtResource("4_p3fdn")
 recover_blend_time = 0.5
 get_up_face_up_animation = &"get_up"
 idle_animation = &"idle"
 max_ragdoll_time = 5.0
 
-[node name="Tag" type="Label3D" parent="." unique_id=737481145]
+[node name="Tag" type="Label3D" parent="." unique_id=700616630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
 billboard = 1
 font_size = 36

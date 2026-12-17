@@ -110,10 +110,13 @@ signal shot_fired(target: Node)
 @onready var body_shape: CollisionShape3D = $CollisionShape3D
 @onready var ragdoll: BalaRagdoll = get_node_or_null("BalaRagdoll")
 
-## Анимацияның табиғи ең жоғары жылдамдығы (sprint). Бұдан тез болса, цикл тездейді.
-const SPRINT_NATURAL := 7.3
-## Отырып жүрудің табиғи жылдамдығы. Natural speed of the crouch walk clip.
-const CROUCH_NATURAL := 0.56
+## Қозғалыс араласуы: [араласу нүктесі м/с, анимацияның табиғи жылдамдығы м/с].
+## Табиғи жылдамдық = жердегі аяқтың анимациядағы жылжу жылдамдығы (өлшенген).
+## Ойнату қарқыны = жылдамдық / табиғи жылдамдық, сонда аяқ жерде сырғымайды.
+## Locomotion blend: [blend point, measured natural speed of the clip]. Playback
+## rate = speed / natural speed, so the planted foot does not slide.
+const LOCO_POINTS := [[0.0, 0.0], [1.1, 1.09], [5.5, 5.9], [7.0, 8.9]]
+const CROUCH_POINTS := [[0.0, 0.0], [1.1, 0.67]]
 
 var state: StringName = &"ground"
 var _yaw := PI # модель +Z-ке қарайды, ал бастапқы бағыт -Z (start facing -Z)
@@ -163,6 +166,10 @@ const ATTACKS := {
 }
 
 var weapon: StringName = FISTS
+## Анимацияның түбір қозғалысы (кадр сайын жиналады, физикада капсулаға беріледі).
+## Root motion gathered every rendered frame, handed to the capsule in physics.
+var _rm_accum := Vector3.ZERO
+var _rm_vel := Vector3.ZERO
 var _owned := {&"fists": true}
 var ammo := 0
 var _fire_cd := 0.0
@@ -219,7 +226,25 @@ func look_delta(relative: Vector2, from_touch: bool = true) -> void:
 	_cam_pitch = clampf(_cam_pitch - relative.y * s, min_pitch, max_pitch)
 
 
+func _process(_delta: float) -> void:
+	_rm_accum += anim_tree.get_root_motion_position()
+
+
+## Соңғы физика кадрынан бергі түбір қозғалысы, әлемдегі көлденең жылдамдық ретінде.
+## Root motion since the last physics step, as a horizontal world velocity.
+func _take_root_motion(delta: float) -> Vector3:
+	var d := skeleton.global_basis * _rm_accum
+	_rm_accum = Vector3.ZERO
+	d.y = 0.0
+	if delta <= 0.0 or ragdoll != null and ragdoll.is_ragdoll():
+		return Vector3.ZERO
+	return d / delta
+
+
 func _physics_process(delta: float) -> void:
+	var rm_vel := _take_root_motion(delta)
+	var rm_prev := _rm_vel
+	_rm_vel = Vector3.ZERO
 	if Input.is_action_just_pressed("jump"):
 		_jump_buf = jump_buffer
 	else:
@@ -247,7 +272,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_gun_layers(delta)
 	if _emote != &"":
-		_update_emote(delta)
+		_update_emote(delta, rm_vel)
 		_update_camera(delta)
 		return
 
@@ -270,7 +295,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var target_speed := _speed_for(amount)
-	var hvel := Vector3(velocity.x, 0.0, velocity.z)
+	# Өткен кадрдағы түбір қозғалысын алып тастаймыз, ол жиналып қалмасын.
+	# Remove last frame's root motion so it does not pile up in the velocity.
+	var hvel := Vector3(velocity.x - rm_prev.x, 0.0, velocity.z - rm_prev.z)
 	var on_floor := is_on_floor()
 	_update_crouch(on_floor, hvel, move_dir, amount, delta)
 	_update_attack(on_floor, delta)
@@ -348,6 +375,10 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 	velocity.x = hvel.x
 	velocity.z = hvel.z
+	if on_floor and _attack_step > 0:
+		# Соққыда алға қадам: анимацияның өз жылжуы. Attack step-in from the clip itself.
+		_rm_vel = rm_vel
+		velocity += rm_vel
 
 	var was_on_floor := is_on_floor()
 	var impact_speed := -velocity.y
@@ -756,7 +787,7 @@ func get_emote() -> StringName:
 	return _emote
 
 
-func _update_emote(delta: float) -> void:
+func _update_emote(delta: float, rm_vel := Vector3.ZERO) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	_emote_timer -= delta
 	if input.length() > 0.2 or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") \
@@ -764,7 +795,11 @@ func _update_emote(delta: float) -> void:
 		_jump_buf = 0.0
 		stop_emote()
 		return
-	velocity = Vector3(0.0, -1.0, 0.0)
+	# Анимация алға жылжыса (домалау, шабу), капсула да жылжиды, қабырғадан өтпейді.
+	# If the clip travels (roll, dash), the capsule moves with it and stops at walls.
+	velocity = Vector3(rm_vel.x, velocity.y if not is_on_floor() else -1.0, rm_vel.z)
+	if not is_on_floor():
+		velocity.y -= gravity * delta
 	move_and_slide()
 
 
@@ -932,6 +967,20 @@ func _face(dir: Vector3, delta: float) -> void:
 	_apply_visual_rotation()
 
 
+## Аяқ сырғымайтын ойнату қарқыны. Playback rate that keeps the planted foot still.
+static func loco_pace(speed: float, points: Array) -> float:
+	if speed < 0.05:
+		return 1.0
+	var natural: float = points[points.size() - 1][1]
+	for i in points.size() - 1:
+		var a: Array = points[i]
+		var b: Array = points[i + 1]
+		if speed <= b[0]:
+			natural = lerpf(a[1], b[1], (speed - a[0]) / (b[0] - a[0]))
+			break
+	return clampf(speed / natural, 0.5, 2.5) if natural > 0.01 else 1.0
+
+
 func _apply_visual_rotation() -> void:
 	visual.rotation = Vector3(0.0, _yaw, _lean)
 
@@ -941,7 +990,7 @@ func _update_animation() -> void:
 	anim_tree.set("parameters/Move/locomotion/blend_position", speed)
 	anim_tree.set("parameters/Move/crouch/blend_position", speed)
 	anim_tree.set("parameters/Move/stance/blend_amount", _stance)
-	var pace := lerpf(maxf(1.0, speed / SPRINT_NATURAL), maxf(1.0, speed / CROUCH_NATURAL), _stance)
+	var pace := lerpf(loco_pace(speed, LOCO_POINTS), loco_pace(speed, CROUCH_POINTS), _stance)
 	anim_tree.set("parameters/Move/pace/scale", pace)
 	var new_state: StringName
 	if _sliding and is_on_floor():

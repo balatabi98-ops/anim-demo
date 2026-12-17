@@ -57,6 +57,16 @@ func _aim_at(point: Vector3) -> void:
 		await _frames(4)
 
 
+func _hip_world() -> Vector3:
+	var sk := player.skeleton
+	return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("pelvis"))).origin
+
+
+func _hip_offset() -> float:
+	var h := _hip_world()
+	return Vector2(h.x - player.global_position.x, h.z - player.global_position.z).length()
+
+
 func _dummy(n: String) -> LabDummy:
 	return lab.get_node("Arena/" + n) as LabDummy
 
@@ -285,6 +295,82 @@ func _run() -> void:
 		if cur != &"Emote" or node.animation != StringName("lib/" + n) or player.state != &"emote":
 			bad.append(String(n))
 	_check(bad.is_empty(), "101 анимацияның бәрі кейіпкерде ойнады (қате: %s)" % str(bad))
+
+	print("== әр анимацияда дене капсуладан шықпайды (mesh stays on the capsule)")
+	# Әр анимацияны басынан аяғына дейін (ең көбі 3 с) ойнатып, жамбас пен капсуланың
+	# көлденең арақашықтығын өлшейміз. Play each clip through (max 3 s) and measure
+	# how far the hips get from the capsule.
+	var worst := 0.0
+	var worst_clip := ""
+	var far: Array[String] = []
+	var travelled := {}
+	Engine.time_scale = 3.0
+	for info in infos:
+		var n := StringName(info["name"])
+		await _stand(Vector3(-20, 0, 26), Vector3(-20, 0, 30))
+		var clip_start := player.global_position
+		player.play_emote(n)
+		var clip_worst := 0.0
+		var frames := int(minf(float(info.get("length", 2.0)), 3.0) * 60.0 / 3.0) + 4
+		for f in frames:
+			await physics_frame
+			clip_worst = maxf(clip_worst, _hip_offset())
+		player.stop_emote()
+		travelled[String(n)] = Vector2(clip_start.x, clip_start.z).distance_to(Vector2(player.global_position.x, player.global_position.z))
+		if clip_worst > worst:
+			worst = clip_worst
+			worst_clip = String(n)
+		if clip_worst > 0.6:
+			far.append("%s %.2f" % [n, clip_worst])
+	Engine.time_scale = 1.0
+	_check(far.is_empty(), "101 анимацияда жамбас капсуладан 0.6 м-ден алыс кетпеді (ең көбі %.2f м, %s; алыс: %s)" % [worst, worst_clip, str(far)])
+	_check(travelled.get("Roll_RM", 0.0) > 3.0 and travelled.get("Sword_Dash_RM", 0.0) > 2.5, "алға жылжитын анимацияда капсула да жылжиды (Roll_RM %.1f м, Sword_Dash_RM %.1f м)" % [travelled.get("Roll_RM", 0.0), travelled.get("Sword_Dash_RM", 0.0)])
+	_check(travelled.get("Idle_Loop", 9.0) < 0.05 and travelled.get("Dance_Loop", 9.0) < 0.05, "орнында ойнайтын анимацияда капсула орнында тұрады")
+
+	print("== қабырғадан өтпейді (walls stop the body)")
+	var wall := StaticBody3D.new()
+	var wcs := CollisionShape3D.new()
+	var wbox := BoxShape3D.new()
+	wbox.size = Vector3(8, 3, 0.4)
+	wcs.shape = wbox
+	wall.add_child(wcs)
+	lab.add_child(wall)
+	wall.global_position = Vector3(-20, 1.5, 28.2) # беті z = 28.0 (wall face at z = 28)
+	await _frames(2)
+	var through: Array[String] = []
+	for clip in [&"Roll_RM", &"Sword_Dash_RM", &"Hit_Knockback_RM", &"Sword_Regular_Combo", &"Shield_Dash_RM"]:
+		await _stand(Vector3(-20, 0, 26.6), Vector3(-20, 0, 30))
+		if clip == &"Hit_Knockback_RM":
+			player._yaw = PI # артқа ұшады, сондықтан арқасы қабырғаға (it flies backwards)
+			player._apply_visual_rotation()
+		player.play_emote(clip)
+		var deepest := -9.0
+		for f in 150:
+			await physics_frame
+			deepest = maxf(deepest, player.global_position.z + 0.3 - 28.0)
+			deepest = maxf(deepest, _hip_world().z - 28.0)
+		player.stop_emote()
+		if deepest > 0.05:
+			through.append("%s %.2f" % [clip, deepest])
+	player.equip(&"sword")
+	await _stand(Vector3(-20, 0, 26.8), Vector3(-20, 0, 30))
+	var deepest_sword := -9.0
+	for k in 3:
+		Input.action_press("attack")
+		await _frames(2)
+		Input.action_release("attack")
+		for f in 30:
+			await physics_frame
+			deepest_sword = maxf(deepest_sword, maxf(player.global_position.z + 0.3, _hip_world().z) - 28.0)
+	await _wait_until(func() -> bool: return player._attack_step == 0, 200)
+	if deepest_sword > 0.05:
+		through.append("қылыш комбосы %.2f" % deepest_sword)
+	_check(through.is_empty(), "домалау, шабу, ұшу кезінде дене де, капсула да қабырғадан өтпеді (%s)" % str(through))
+	var cam := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	var hip_on_screen := cam.is_position_in_frustum(_hip_world()) and not cam.is_position_behind(_hip_world())
+	_check(hip_on_screen, "камера кейіпкерге қарап тұр (кейіпкер экранда)")
+	wall.queue_free()
+	player.equip(&"fists")
 	player.play_emote(&"Dance_Loop")
 	await _frames(20)
 	Input.action_press("move_forward")
@@ -314,17 +400,40 @@ func _run() -> void:
 	await _frames(5)
 	var counts := []
 	var failed: Array[String] = []
+	var out_of_view: Array[String] = []
 	for i in 2:
 		browser.select_set(i)
 		await _frames(3)
 		var names: Array = browser.get_clip_names()
 		counts.append(names.size())
+		Engine.time_scale = 4.0
 		for n in names:
 			if not browser.play_clip(n):
 				failed.append(str(n))
-			await process_frame
+			var bap := browser.get("anim_player") as AnimationPlayer
+			var blen: float = minf(bap.get_animation(n).length, 3.0) if bap != null and bap.has_animation(n) else 1.0
+			# Камера ілесуге уақыт алады: 0.4 с кейін және анимация бойы тексереміз.
+			# Give the camera 0.4 s to follow, then sample through the clip.
+			var seen_out := false
+			var t := 0.0
+			for step in [0.4, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3]:
+				if t > maxf(blen, 0.4):
+					break
+				await create_timer(step).timeout
+				t += step
+				var bc := browser.get("_cam") as Camera3D
+				var bsk := browser.get("skeleton") as Skeleton3D
+				var hid: int = browser.get("_hip")
+				if bc != null and bsk != null and hid >= 0:
+					var hp := bsk.global_transform * bsk.get_bone_global_pose(hid).origin
+					if not bc.is_position_in_frustum(hp):
+						seen_out = true
+			if seen_out:
+				out_of_view.append(str(n))
+		Engine.time_scale = 1.0
 	_check(counts == [101, 95], "браузерде 101 + 95 анимация (%s)" % str(counts))
 	_check(failed.is_empty(), "196 анимацияның бәрі браузерде ойнады (қате: %s)" % str(failed))
+	_check(out_of_view.is_empty(), "браузерде 196 анимацияның әрқайсысында кейіпкер экранда (шыққаны: %s)" % str(out_of_view))
 	browser.queue_free()
 	await _frames(3)
 

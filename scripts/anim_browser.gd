@@ -485,7 +485,8 @@ func _process(delta: float) -> void:
 	var want := Vector3(0, 1.0, 0)
 	if skeleton != null and _hip >= 0:
 		var hp := skeleton.global_transform * skeleton.get_bone_global_pose(_hip).origin
-		want = Vector3(hp.x, 1.0, hp.z)
+		# Жерден шығатын анимацияларда камера төмен түседі. Follow down for clips that rise from the ground.
+		want = Vector3(hp.x, minf(1.0, hp.y + 0.6), hp.z)
 	_target = _target.lerp(want, clampf(6.0 * delta, 0.0, 1.0))
 	var rot := Basis.from_euler(Vector3(deg_to_rad(_pitch), deg_to_rad(_yaw), 0.0))
 	_cam.global_position = _target + rot * Vector3(0, 0, _dist)
