@@ -30,6 +30,8 @@ signal wall_run_started(duration: float)
 ## Асылу аяқталды. climbed = true: үстіне шықты, false: түсіп кетті.
 ## Finished. climbed = true: standing on top, false: let go.
 signal hang_finished(climbed: bool)
+## Сыртқы бұрыштан келесі бетке бұрыла бастады. Started turning round an outside corner.
+signal corner_turned(new_normal: Vector3)
 
 const HANG := &"hang"
 const PULL := &"pull"
@@ -64,6 +66,9 @@ const WALL := &"wall"
 @export var snap_time := 0.15
 ## Жиекпен жылжу жылдамдығы (м/с). Shimmy speed.
 @export var shimmy_speed := 0.9
+## Сыртқы бұрышта жиекпен келесі қабырғаға бұрылу уақыты (0 - бұрылмайды).
+## Time to swing around an outside corner onto the next wall face (0 turns it off).
+@export var corner_turn_time := 0.55
 @export_group("Climb")
 ## Тартылу уақыты және соңында дене жиектен қаншалық төмен. Pull-up time and depth.
 @export var pull_duration := 0.45
@@ -142,6 +147,16 @@ var _climb_req := false
 var _drop_req := false
 var _shimmy := 0.0
 var _last_info := {}
+var _turn_t := -1.0
+var _turn_p0 := Vector3.ZERO
+var _turn_pc := Vector3.ZERO
+var _turn_p1 := Vector3.ZERO
+var _turn_n0 := Vector3.BACK
+var _turn_n1 := Vector3.BACK
+var _turn_a0: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _turn_info := {}
+var _carry_dir := Vector3.ZERO
+var _carry_side := 0.0
 
 var _ik: TwoBoneIK3D
 var _targets: Array[Marker3D] = []
@@ -382,6 +397,8 @@ func _begin_hang(info: Dictionary) -> void:
 	_can_climb = info.can_climb
 	_snap_from = character.global_position
 	_shimmy = 0.0
+	_turn_t = -1.0
+	_carry_dir = Vector3.ZERO
 	_climb_req = false
 	_drop_req = false
 	character.velocity = Vector3.ZERO
@@ -422,9 +439,22 @@ func _process_hang(delta: float) -> void:
 	if _time < snap_time:
 		character.global_position = _snap_from.lerp(target, smoothstep(0.0, 1.0, _time / snap_time))
 		return
+	if _turn_t >= 0.0:
+		_process_turn(delta)
+		return
 	var right := _right()
 	var side := _move.dot(right)
 	var away := _move.dot(_normal)
+	# Бұрыштан бұрылғаннан кейін джойстикті сол күйі ұстаса, жылжу жалғасады
+	# (әйтпесе жаңа қабырғадан "кері тарту" болып, түсіп қалар еді).
+	# After turning a corner, holding the stick the same way keeps shimmying on
+	# (on the new face that push would otherwise read as pulling away and drop).
+	if _carry_dir != Vector3.ZERO:
+		if _move.length() > 0.3 and _move.normalized().dot(_carry_dir) > 0.7:
+			side = _carry_side
+			away = 0.0
+		else:
+			_carry_dir = Vector3.ZERO
 	if _drop_req or (away > 0.6 and absf(side) < 0.5):
 		_finish(false)
 		return
@@ -441,6 +471,9 @@ func _process_hang(delta: float) -> void:
 		var lead := right * signf(_shimmy)
 		var next := _probe_ledge(_edge + right * _shimmy * delta, lead)
 		if next.is_empty():
+			# Сыртқы бұрыш болса, келесі қабырғаға бұрыламыз. Outside corner: turn onto the next face.
+			if corner_turn_time > 0.0 and absf(want) > 0.0 and _try_corner(lead):
+				return
 			_shimmy = 0.0 # жиектің шеті немесе кедергі (end of the ledge or blocked)
 		else:
 			_edge = next.edge
@@ -452,20 +485,114 @@ func _process_hang(delta: float) -> void:
 	_update_hand_steps(delta)
 
 
+## Сыртқы бұрышты іздейді: жиек осы жақта бітсе, ал қабырға бұрылып, келесі
+## бетінде де сол биіктікте жиек болса, сол бетке бұрылуды бастайды.
+## Looks for an outside corner: the face ends this way, the wall turns away and the
+## next face has the same ledge. Starts swinging round onto it.
+func _try_corner(lead: Vector3) -> bool:
+	var space := character.get_world_3d().direct_space_state
+	var y := _top_y - 0.1
+	# Бұрыштың арғы жағынан блокқа қарай сәуле. A ray from beyond the corner back at the block.
+	var start := Vector3(_edge.x, y, _edge.z) + lead * 0.7 - _normal * 0.3
+	var hit := _ray(space, start, start - lead * 0.9)
+	if hit.is_empty():
+		return false
+	var n1 := Vector3((hit.normal as Vector3).x, 0.0, (hit.normal as Vector3).z)
+	if n1.length_squared() < 0.01:
+		return false
+	n1 = n1.normalized()
+	if n1.dot(lead) < 0.85:
+		return false
+	var plane_d := ((hit.position as Vector3) - _edge).dot(lead)
+	if plane_d < -0.05 or plane_d > 0.6:
+		return false
+	var corner := _edge + lead * plane_d
+	corner.y = _top_y
+	var new_edge := corner - _normal * (hand_spacing * 0.5 + 0.12)
+	var c := _ledge_at(space, new_edge, n1)
+	if c.is_empty():
+		return false
+	if _ledge_at(space, (c.edge as Vector3) - _normal * (hand_spacing * 0.5 + 0.1), n1).is_empty():
+		return false
+	var p1 := (c.edge as Vector3) + n1 * hang_wall_distance + Vector3.DOWN * hang_depth
+	var outward := (_normal + n1).normalized()
+	var pc := corner + outward * (hang_wall_distance + 0.35) + Vector3.DOWN * hang_depth
+	# Дененің жолы бос болуы керек. The swing path must be clear.
+	var mid_body := Vector3.UP * (capsule_height * 0.5)
+	if not _ray(space, character.global_position + mid_body, pc + mid_body).is_empty():
+		return false
+	if not _ray(space, pc + mid_body, p1 + mid_body).is_empty():
+		return false
+	if not _ray(space, p1 + Vector3.UP * 0.05, p1 + Vector3.DOWN * min_feet_clearance).is_empty():
+		return false
+	_add_climb_info(space, c)
+	_turn_info = c
+	_turn_p0 = character.global_position
+	_turn_pc = pc
+	_turn_p1 = p1
+	_turn_n0 = _normal
+	_turn_n1 = n1
+	_turn_a0[0] = _anchors[0]
+	_turn_a0[1] = _anchors[1]
+	_turn_t = 0.0
+	_step_hand = -1
+	_carry_dir = _move.normalized() if _move.length() > 0.3 else Vector3.ZERO
+	# Жаңа бетте де сол бағытпен (бұрыштан әрі) жылжимыз. Keep going away from the corner.
+	var new_right := (-n1).cross(Vector3.UP).normalized()
+	_carry_side = signf(new_right.dot(-_turn_n0))
+	corner_turned.emit(n1)
+	return true
+
+
+func _process_turn(delta: float) -> void:
+	_turn_t += delta
+	var t := clampf(_turn_t / corner_turn_time, 0.0, 1.0)
+	var k := smoothstep(0.0, 1.0, t)
+	var u := 1.0 - k
+	character.global_position = u * u * _turn_p0 + 2.0 * u * k * _turn_pc + k * k * _turn_p1
+	var a0 := atan2(_turn_n0.x, _turn_n0.z)
+	var a1 := atan2(_turn_n1.x, _turn_n1.z)
+	var a := lerp_angle(a0, a1, k)
+	_normal = Vector3(sin(a), 0.0, cos(a))
+	# Алдыңғы қол бірінші, артқысы кейін жаңа бетке ауысады. Lead hand first, then the other.
+	var e1: Vector3 = _turn_info.edge
+	var r1 := (-_turn_n1).cross(Vector3.UP).normalized()
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var goal := e1 + r1 * side * hand_spacing * 0.5
+		var leading := signf(side) == signf(_carry_side) if _carry_side != 0.0 else i == 1
+		var hk := smoothstep(0.0, 0.6, t) if leading else smoothstep(0.4, 1.0, t)
+		var p := _turn_a0[i].lerp(goal, hk)
+		p += Vector3.UP * sin(hk * PI) * 0.05
+		_anchors[i] = p
+	if t >= 1.0:
+		_turn_t = -1.0
+		_normal = _turn_n1
+		_edge = _turn_info.edge
+		_top_y = _turn_info.top_y
+		_stand = _turn_info.stand
+		_can_climb = _turn_info.can_climb
+		_shimmy = 0.0
+		_anchors[0] = _hand_ideal(0)
+		_anchors[1] = _hand_ideal(1)
+		character.global_position = _hang_position()
+
+
 ## Жиектің берілген нүктеде бар-жоғы (асылып тұрған жиекпен бірдей биіктікте).
 ## Is the same ledge present at this point?
-func _ledge_at(space: PhysicsDirectSpaceState3D, point: Vector3) -> Dictionary:
+func _ledge_at(space: PhysicsDirectSpaceState3D, point: Vector3, face := Vector3.ZERO) -> Dictionary:
+	var fn := _normal if face == Vector3.ZERO else face
 	var y := _top_y - 0.1
 	var at := Vector3(point.x, y, point.z)
-	var wall := _ray(space, at + _normal * 0.4, at - _normal * 0.3)
+	var wall := _ray(space, at + fn * 0.4, at - fn * 0.3)
 	if wall.is_empty():
 		return {}
 	var n := Vector3((wall.normal as Vector3).x, 0.0, (wall.normal as Vector3).z)
 	if n.length_squared() < 0.01:
 		return {}
 	n = n.normalized()
-	if n.dot(_normal) < 0.85:
-		return {} # бұрыштан бұрылмаймыз (no corners)
+	if n.dot(fn) < 0.85:
+		return {} # басқа бет (another face)
 	var hit: Vector3 = wall.position
 	var probe := hit - n * 0.1
 	var top := _ray(space, Vector3(probe.x, _top_y + 0.25, probe.z), Vector3(probe.x, _top_y - 0.2, probe.z))
@@ -627,6 +754,8 @@ func _rise_at(v: float) -> float:
 func _finish(climbed: bool) -> void:
 	_phase = &""
 	_shimmy = 0.0
+	_turn_t = -1.0
+	_carry_dir = Vector3.ZERO
 	_step_hand = -1
 	if climbed:
 		character.velocity = Vector3.ZERO

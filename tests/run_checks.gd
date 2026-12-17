@@ -232,9 +232,44 @@ func _run() -> void:
 	Input.action_press("move_right")
 	await _frames(30)
 	_check(player.global_position.x > x0 + 0.3, "shimmies right along the ledge (dx=%.2f)" % (player.global_position.x - x0))
-	await _frames(100)
+	# Контейнердің бұрышынан келесі бетке бұрылады, дене қабырғаға кірмейді.
+	# Shimmies round the container's corner onto the next face without entering it.
+	var c_turned := false
+	var inside_worst := 0.0
+	for i in 160:
+		await physics_frame
+		if lh._turn_t >= 0.0:
+			c_turned = true
+		var pp := player.global_position
+		var dx := maxf(6.7 - pp.x, pp.x - 9.3)
+		var dz := maxf(-16.0 - pp.z, pp.z + 13.0)
+		var outside := maxf(dx, dz)
+		inside_worst = maxf(inside_worst, 0.12 - outside)
+	_check(c_turned, "turns at the corner instead of stopping")
+	_check(lh.is_active() and lh.get_phase() == LedgeHang.HANG, "still hanging after the corner (phase=%s)" % lh.get_phase())
+	_check(lh.get_wall_normal().x > 0.9, "hangs on the next face (normal %s)" % str(lh.get_wall_normal()))
+	_check(player.global_position.z < -13.3, "kept shimmying along the next face (z=%.2f)" % player.global_position.z)
+	_check(inside_worst <= 0.0, "body stays out of the wall while turning (%.3f m too close)" % inside_worst)
+	await skel.skeleton_updated
+	var cw := 0.0
+	for i in 2:
+		var hb := skel.find_bone("hand_l" if i == 0 else "hand_r")
+		cw = maxf(cw, (skel.global_transform * skel.get_bone_global_pose(hb).origin).distance_to(lh.get_hand_target(i)))
+	var ht := lh.get_hand_target(0)
+	_check(cw < 0.08 and absf(ht.x - 9.3) < 0.15, "hands on the new edge after the corner (IK %.3f m, x=%.2f)" % [cw, ht.x])
 	Input.action_release("move_right")
-	_check(lh.is_active() and player.global_position.x < 9.05, "stops at the end of the ledge, keeps hanging (x=%.2f)" % player.global_position.x)
+	await _frames(5)
+	# Қарсы жаққа жылжып, бұрыштан кері бұрылады. Shimmy back round the same corner.
+	Input.action_press("move_back")
+	var back := false
+	for i in 200:
+		await physics_frame
+		if lh.get_wall_normal().z > 0.9 and lh._turn_t < 0.0:
+			back = true
+			break
+	Input.action_release("move_back")
+	_check(back and lh.is_active(), "turns back round the corner the other way")
+	await _frames(5)
 
 	print("== Let go")
 	Input.action_press("move_back")
