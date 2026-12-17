@@ -52,6 +52,13 @@ func _grab_container() -> void:
 	Input.action_release("jump")
 	await _frames(14)
 	Input.action_release("move_forward")
+	# Жүгіріп келсе қабырғаны басып шығады, сосын асылып қалады. A running jump runs up
+	# the wall first; with the stick released it ends hanging.
+	var lh: LedgeHang = player.get_node("LedgeHang")
+	for i in 60:
+		if lh.get_phase() != LedgeHang.WALL:
+			break
+		await physics_frame
 
 
 func _run() -> void:
@@ -449,6 +456,82 @@ func _run() -> void:
 	touch._input(cpress)
 	await _frames(10)
 	_check(not Input.is_action_pressed("crouch") and player.state == &"crouch", "crouch button toggles crouch (%s)" % player.state)
+
+	print("== Round 4: hands stay on the ledge while shimmying")
+	var lh4: LedgeHang = player.get_node("LedgeHang")
+	await _grab_container()
+	await _frames(20)
+	Input.action_press("move_right")
+	var hand_worst := 0.0
+	var crossed := false
+	for i in 70:
+		await skel.skeleton_updated
+		if lh4.get_phase() != LedgeHang.HANG or lh4.get_ik_weight() < 0.99:
+			continue
+		for h in 2:
+			var wb := skel.find_bone("hand_l" if h == 0 else "hand_r")
+			var wp := skel.global_transform * skel.get_bone_global_pose(wb).origin
+			hand_worst = maxf(hand_worst, wp.distance_to(lh4.get_hand_target(h)))
+		if (lh4.get_hand_target(1) - lh4.get_hand_target(0)).dot(lh4._right()) < 0.05:
+			crossed = true
+	Input.action_release("move_right")
+	_check(hand_worst < 0.08, "both hands stay on the edge while shimmying (worst %.3f m)" % hand_worst)
+	_check(not crossed, "hands never cross while shimmying")
+	lh4.release()
+	await _frames(45)
+
+	print("== Round 4: wall run-up on the 2.9 m wall")
+	await _place(Vector3(0, 0.05, -26.0))
+	Input.action_press("move_forward")
+	var wall_seen := false
+	var foot_w := 0.0
+	var wpressed := false
+	var climbed := false
+	for i in 240:
+		await physics_frame
+		if not wpressed and player.global_position.z <= -30.4:
+			wpressed = true
+			Input.action_press("jump")
+		elif wpressed:
+			Input.action_release("jump")
+		if lh4.get_phase() == LedgeHang.WALL:
+			wall_seen = true
+			foot_w = maxf(foot_w, lh4.get_wall_step_weight())
+		if lh4.get_phase() == LedgeHang.OVER:
+			climbed = true
+		if climbed and not lh4.is_active():
+			break
+	Input.action_release("move_forward")
+	await _frames(10)
+	_check(wall_seen, "running jump at the 2.9 m wall starts a wall run-up")
+	_check(foot_w > 0.95, "a foot is planted on the wall (IK weight %.2f)" % foot_w)
+	_check(absf(player.global_position.y - 2.9) < 0.1 and player.is_on_floor(), "climbs out on top of the 2.9 m wall (y=%.2f)" % player.global_position.y)
+
+	print("== Round 4: fence vault without jumping and with an early jump")
+	for early in [false, true]:
+		await _place(Vector3(2, 0.05, -18.5))
+		Input.action_press("move_forward")
+		var jumped := false
+		var vaulted := false
+		var stuck_frames := 0
+		for i in 150:
+			await physics_frame
+			if early and not jumped and player.global_position.z < -21.0:
+				jumped = true
+				Input.action_press("jump")
+			elif jumped:
+				Input.action_release("jump")
+			if tv.is_active():
+				vaulted = true
+			if not tv.is_active() and player.get_speed() < 0.5 and player.global_position.z < -21.0 and player.global_position.z > -23.0:
+				stuck_frames += 1
+			if player.global_position.z < -24.5:
+				break
+		Input.action_release("move_forward")
+		await _frames(20)
+		var lbl := "early jump" if early else "no jump"
+		_check(vaulted, "%s: vaults the fence by itself" % lbl)
+		_check(player.global_position.z < -23.4 and stuck_frames < 10, "%s: cleared the fence, never stuck (z=%.2f, stuck %d)" % [lbl, player.global_position.z, stuck_frames])
 
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)

@@ -341,6 +341,9 @@ func _state_machine() -> AnimationNodeStateMachine:
 	sm.add_node(&"Mantle", _timed(&"mantle"), Vector2(100, 300))
 	sm.add_node(&"Hang", _hang(), Vector2(100, 450))
 	sm.add_node(&"LedgeClimb", _timed(&"ledge_climb"), Vector2(300, 450))
+	# Қабырғаға жүгіріп шығу: алдыңғы аяқ көтерілген ұшу позасы, табанды LedgeHang IK қояды.
+	# Wall run-up: the running leap pose; LedgeHang IK plants the foot on the wall.
+	sm.add_node(&"WallRun", _timed(&"jump_run"), Vector2(100, 560))
 	sm.add_node(&"Roll", _timed(&"roll_land"), Vector2(750, 360))
 	sm.add_node(&"Slide", _anim_node(&"slide"), Vector2(550, 480))
 	sm.add_node(&"SlideExit", _anim_node(&"slide_exit"), Vector2(750, 480))
@@ -362,7 +365,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	sm.add_transition(&"Start", &"Move", start)
 
-	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp", &"Sword1", &"Sword2", &"Sword3", &"Emote"]
+	var states := [&"Move", &"Jump", &"JumpStand", &"Fall", &"Land", &"LandSoft", &"Vault", &"Mantle", &"Hang", &"LedgeClimb", &"WallRun", &"Roll", &"Slide", &"SlideExit", &"Attack1", &"Attack2", &"Attack3", &"GetUp", &"Sword1", &"Sword2", &"Sword3", &"Emote"]
 	# Ауысу уақыттары (секунд). Cross-fade times into each state.
 	# JumpStand 0.1 с: тұрған позадан шоқиюға дәл осы уақытта ауысады (= jump_windup).
 	# JumpStand blends into the crouch over exactly the wind-up time.
@@ -370,7 +373,7 @@ func _state_machine() -> AnimationNodeStateMachine:
 	# Fades into Fall stay short: travel() waits for a running fade and landings must not lag.
 	var xfade := {
 		&"Jump": 0.1, &"JumpStand": 0.1, &"Fall": 0.2, &"Land": 0.06, &"LandSoft": 0.08,
-		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
+		&"Move": 0.2, &"Vault": 0.15, &"Mantle": 0.15, &"Hang": 0.12, &"LedgeClimb": 0.15, &"WallRun": 0.1, &"Roll": 0.12, &"Slide": 0.15, &"SlideExit": 0.1,
 		&"Attack1": 0.1, &"Attack2": 0.08, &"Attack3": 0.08, &"GetUp": 0.1,
 		&"Sword1": 0.1, &"Sword2": 0.08, &"Sword3": 0.1, &"Emote": 0.25,
 	}
@@ -536,6 +539,9 @@ func _build_lab() -> void:
 
 	# Ұзын ағаш қоршау: жүгіріп келіп секіріп өту. Long wooden fence for running vaults.
 	_wood_fence("Fence", Vector3(0, 0, -23), 18.0, 0.9, 0.25)
+	# Секіріп қол жетпейтін қабырға: жүгіріп кеп, табанмен басып, жиекті ұстап шығу.
+	# Too high to reach with a jump: run in, plant a foot on it and climb out.
+	_capped_wall("WallRun", Vector3(0, 0, -33), Vector3(4.0, 2.9, 1.6), "brick", "2.9 м\nжүгіріп кеп, қабырғаны басып шық")
 	# Биік кірпіш қабырға. Tall brick wall.
 	_capped_wall("Wall", Vector3(13, 0, -12), Vector3(0.5, 4.0, 14), "brick", "Қабырға 4 м")
 	_stairs(Vector3(-14, 0, -3), 8, 0.2, 0.35, 2.4)

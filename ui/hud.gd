@@ -42,7 +42,7 @@ func _process(_delta: float) -> void:
 		return
 	var names := {
 		"move": "Қозғалыс", "jump": "Секіру", "jumpstand": "Тұрып секіру", "fall": "Құлау",
-		"land": "Ауыр қону", "landsoft": "Жеңіл қону", "hang": "Жиекке асылу", "ledgeclimb": "Жиектен шығу", "roll": "Домалау", "crouch": "Отыру", "slide": "Сырғу", "slideexit": "Сырғудан тұру",
+		"land": "Ауыр қону", "landsoft": "Жеңіл қону", "hang": "Жиекке асылу", "ledgeclimb": "Жиектен шығу", "wallrun": "Қабырғаны басып шығу", "roll": "Домалау", "crouch": "Отыру", "slide": "Сырғу", "slideexit": "Сырғудан тұру",
 		"vault": "Секіріп өту (vault)", "mantle": "Үстіне шығу (mantle)",
 		"ragdoll": "Құлады (рэгдолл)", "getup": "Тұрып жатыр",
 		"attack1": "Соққы 1 (jab)", "attack2": "Соққы 2 (cross)", "attack3": "Соққы 3 (hook)",

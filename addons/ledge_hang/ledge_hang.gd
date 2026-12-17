@@ -22,6 +22,11 @@ signal climb_started(pull_duration: float, over_duration: float)
 ## Дене жиекке жетті, енді жиектен асады (шығу анимациясын осы жерде қосыңыз).
 ## The body reached the edge and now moves over it (start the climb clip here).
 signal climb_over_started(duration: float)
+## Қабырғаға жүгіріп шығу басталды: жүгіру, табанмен қабырғаны басу, итеріліп
+## жиекті ұстау (duration), сосын бірден үстіне шығады.
+## Wall run-up began: run in, plant a foot on the wall, push up and catch the edge
+## (duration), then it climbs straight over.
+signal wall_run_started(duration: float)
 ## Асылу аяқталды. climbed = true: үстіне шықты, false: түсіп кетті.
 ## Finished. climbed = true: standing on top, false: let go.
 signal hang_finished(climbed: bool)
@@ -29,6 +34,7 @@ signal hang_finished(climbed: bool)
 const HANG := &"hang"
 const PULL := &"pull"
 const OVER := &"over"
+const WALL := &"wall"
 
 @export var character: CharacterBody3D
 @export_group("Shape")
@@ -62,11 +68,40 @@ const OVER := &"over"
 ## Тартылу уақыты және соңында дене жиектен қаншалық төмен. Pull-up time and depth.
 @export var pull_duration := 0.45
 @export var pull_depth := 1.0
-## Жиектен асу уақыты және дене жиекке жететін сәт (0..1). Over-the-edge timing.
+## Жиектен асу уақыты. Over-the-edge time.
 @export var over_duration := 0.75
-@export_range(0.1, 0.95) var over_edge_time := 0.65
 ## Шыққан соң жиектен қаншалық ішке тұрады. How far in from the edge it stands.
 @export var stand_depth := 0.45
+## Орын болса, шығу қадамы жиектен осынша ішке апарады (анимацияның өз жүрісі).
+## When there is room, the climb carries the body this far in from the edge, as
+## far as the climb clip itself travels, so the feet step onto the top instead of
+## hopping in place.
+@export var over_reach := 1.2
+## Жиектен асқанда дененің көтерілуі: (уақыт 0..1, көтерілу үлесі 0..1) нүктелері.
+## Әдепкі мәндер бірге келетін ClimbUp анимациясына сәйкес: бүгілген аяқтар жиектің
+## үстіне тиіп тұрады, ауада қалқымайды. Өз анимацияңызға қарай өзгертіңіз.
+## How the body rises over the edge: (time 0..1, share of the rise 0..1) points.
+## The defaults match the bundled ClimbUp clip, so the tucked feet stay on the top
+## instead of floating above it. Adjust them for your own clip.
+@export var over_rise := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.26, 0.46), Vector2(0.44, 0.53), Vector2(0.62, 0.69), Vector2(0.79, 0.74), Vector2(0.88, 0.87), Vector2(1.0, 1.0)])
+@export_group("Wall run-up")
+## Жүгіріп келіп қабырғаны бір рет басып, қол жетпейтін жиекті ұстау.
+## Run at a wall, plant one foot on it and push up to a ledge that a jump can't reach.
+@export var wall_run_enabled := true
+## Жиектің аяқтан биіктігі осы аралықта болса. Ledge height range above the feet.
+@export var wall_run_min_height := 1.6
+@export var wall_run_max_height := 3.3
+## Қабырғаны қаншалық алыстан іздейді (капсула шетінен). Wall search distance.
+@export var wall_run_reach := 2.3
+## Ең аз жүгіру жылдамдығы (м/с). Minimum run speed.
+@export var wall_run_min_speed := 2.5
+## Табан қабырғаға аяқтан осынша жоғары тиеді (жиек биіктігінің үлесі, метрмен шектеулі).
+## Foot plant height on the wall, as a share of the ledge height (clamped in metres).
+@export var wall_step_share := 0.38
+## Итерілуден жиекке жеткенше уақыт. Time from the foot plant to the hands on the edge.
+@export var wall_push_time := 0.32
+## Қабырғаны басатын аяқ. Leg that plants on the wall.
+@export var wall_step_leg := PackedStringArray(["thigh_r", "calf_r", "foot_r"])
 @export_group("Hand IK")
 ## Қол IK үшін қаңқа. Бос қалса, IK қосылмайды. Skeleton for hand IK (optional).
 @export var skeleton: Skeleton3D
@@ -117,6 +152,18 @@ var _step_hand := -1
 var _step_from := Vector3.ZERO
 var _step_to := Vector3.ZERO
 var _step_t := 0.0
+var _last_step_hand := -1
+var _pull_time := 0.45
+var _wall_from := Vector3.ZERO
+var _wall_plant_body := Vector3.ZERO
+var _wall_grab := Vector3.ZERO
+var _wall_foot := Vector3.ZERO
+var _wall_run_t := 0.2
+var _wall_dur := 0.5
+var _leg_ik: TwoBoneIK3D
+var _foot_target: Marker3D
+var _knee_pole: Marker3D
+var _leg_weight := 0.0
 
 
 func _ready() -> void:
@@ -160,7 +207,9 @@ func get_phase_progress() -> float:
 		HANG:
 			return clampf(_time / snap_time, 0.0, 1.0)
 		PULL:
-			return clampf(_time / pull_duration, 0.0, 1.0)
+			return clampf(_time / _pull_time, 0.0, 1.0)
+		WALL:
+			return clampf(_time / _wall_dur, 0.0, 1.0)
 		OVER:
 			return clampf(_time / over_duration, 0.0, 1.0)
 	return 0.0
@@ -221,6 +270,36 @@ func release() -> void:
 ## Берілген бағытта ұстауға болатын жиекті іздейді, асылуды бастамайды.
 ## Look for a grabbable ledge without starting. Returns {} when none.
 func analyze(direction: Vector3) -> Dictionary:
+	return _analyze(direction, grab_min_height, grab_max_height, reach_distance, true)
+
+
+## Жүгіріп келіп қабырғаны басып шығуға болатын жиекті іздейді.
+## Look for a ledge to reach with a wall run-up, without starting. {} when none.
+func analyze_wall_run(direction: Vector3) -> Dictionary:
+	var info := _analyze(direction, wall_run_min_height, wall_run_max_height, wall_run_reach, false)
+	if info.is_empty() or not info.can_climb:
+		return {}
+	return info
+
+
+## Жерде жүгіріп келе жатқанда, секіру басылғанда шақырыңыз. true: қабырғаға
+## жүгіріп шығу басталды (әдеттегі секіруді жасамаңыз).
+## Call on the jump press while running on the ground. true = a wall run-up began
+## (skip the normal jump).
+func try_wall_run(facing: Vector3, speed: float) -> bool:
+	if not wall_run_enabled or _phase != &"" or _cooldown > 0.0 or character == null:
+		return false
+	if speed < wall_run_min_speed or not character.is_on_floor():
+		return false
+	var info := analyze_wall_run(facing)
+	_last_info = info
+	if info.is_empty():
+		return false
+	_begin_wall_run(info, speed)
+	return true
+
+
+func _analyze(direction: Vector3, min_h: float, max_h: float, reach: float, need_hang: bool) -> Dictionary:
 	if character == null:
 		return {}
 	var dir := Vector3(direction.x, 0.0, direction.z)
@@ -231,9 +310,9 @@ func analyze(direction: Vector3) -> Dictionary:
 	var feet := character.global_position
 
 	# 1) Алдыңғы қабырға (кеуде биіктігінде). Wall face at chest height.
-	var probe_y := feet.y + grab_min_height - 0.1
+	var probe_y := feet.y + min_h - 0.1
 	var from := Vector3(feet.x, probe_y, feet.z)
-	var wall := _ray(space, from, from + dir * (capsule_radius + reach_distance))
+	var wall := _ray(space, from, from + dir * (capsule_radius + reach))
 	if wall.is_empty():
 		return {}
 	var n := Vector3((wall.normal as Vector3).x, 0.0, (wall.normal as Vector3).z)
@@ -246,12 +325,12 @@ func analyze(direction: Vector3) -> Dictionary:
 
 	# 2) Үстіңгі бет қол жететін биіктікте ме. Is the top within reach?
 	var probe := hit - n * 0.12
-	var top := _ray(space, Vector3(probe.x, feet.y + grab_max_height + 0.05, probe.z), Vector3(probe.x, feet.y + grab_min_height - 0.12, probe.z))
+	var top := _ray(space, Vector3(probe.x, feet.y + max_h + 0.05, probe.z), Vector3(probe.x, feet.y + min_h - 0.12, probe.z))
 	if top.is_empty() or (top.normal as Vector3).y < 0.7:
 		return {}
 	var top_y: float = (top.position as Vector3).y
 	var height := top_y - feet.y
-	if height < grab_min_height or height > grab_max_height:
+	if height < min_h or height > max_h:
 		return {}
 	var edge := Vector3(hit.x, top_y, hit.z)
 	if not _edge_clear(space, edge, n):
@@ -261,10 +340,17 @@ func analyze(direction: Vector3) -> Dictionary:
 	# Hang spot: feet off the ground and room for the body.
 	var hang := edge + n * hang_wall_distance
 	hang.y = top_y - hang_depth
-	if not _ray(space, hang + Vector3.UP * 0.05, hang + Vector3.DOWN * min_feet_clearance).is_empty():
-		return {} # тым аласа: mantle қолданыңыз (too low, use a mantle)
-	if not _capsule_free(space, hang + n * 0.08, capsule_radius * 0.6, capsule_height * 0.9):
-		return {}
+	if need_hang:
+		if not _ray(space, hang + Vector3.UP * 0.05, hang + Vector3.DOWN * min_feet_clearance).is_empty():
+			return {} # тым аласа: mantle қолданыңыз (too low, use a mantle)
+		if not _capsule_free(space, hang + n * 0.08, capsule_radius * 0.6, capsule_height * 0.9):
+			return {}
+	else:
+		# Қабырғаға дейінгі жол бос па (кеуде биіктігінде). Is the run to the wall clear?
+		var mid := feet + Vector3.UP * 0.9
+		var at_wall := Vector3(hang.x, mid.y, hang.z)
+		if not _ray(space, mid, at_wall - dir * 0.05).is_empty():
+			return {}
 
 	var info := {
 		"edge": edge,
@@ -295,6 +381,7 @@ func _begin_hang(info: Dictionary) -> void:
 	_anchors[0] = _hand_ideal(0)
 	_anchors[1] = _hand_ideal(1)
 	_step_hand = -1
+	_last_step_hand = -1
 	hang_started.emit(info)
 
 
@@ -304,7 +391,11 @@ func _physics_process(delta: float) -> void:
 		_time += delta
 		if _phase == HANG:
 			_process_hang(delta)
+		elif _phase == WALL:
+			_process_wall_run()
 		else:
+			# Тартылғанда басталған адым аяқталады. A step in progress still lands.
+			_advance_step(delta)
 			_process_climb()
 	_climb_req = false
 	_drop_req = false
@@ -401,23 +492,103 @@ func _probe_ledge(edge_guess: Vector3, lead: Vector3) -> Dictionary:
 	return c
 
 
+# ------------------------------------------------------------------ wall run-up
+
+func _begin_wall_run(info: Dictionary, speed: float) -> void:
+	_phase = WALL
+	_time = 0.0
+	_normal = info.normal
+	_edge = info.edge
+	_top_y = info.top_y
+	_stand = info.stand
+	_can_climb = info.can_climb
+	_shimmy = 0.0
+	_climb_req = false
+	_drop_req = false
+	_step_hand = -1
+	_last_step_hand = -1
+	var feet := character.global_position
+	_wall_from = feet
+	var height := _top_y - feet.y
+	# Табан тиетін нүкте: қабырға бетінде. Foot plant on the wall face.
+	var step_h := clampf(height * wall_step_share, 0.55, 1.15)
+	var face := _edge + _normal * 0.02
+	face.y = feet.y + step_h
+	_wall_foot = face
+	# Табан тигенде дене қабырғадан сәл алыс, аяқ бүгілген. Body at the plant: leg bent.
+	_wall_plant_body = _edge + _normal * (capsule_radius + 0.22)
+	_wall_plant_body.y = feet.y + step_h - 0.55
+	# Қол жиекке жеткендегі орын (кейін бірден тартылады). Body when the hands reach the edge.
+	_wall_grab = _hang_position()
+	_wall_grab.y = maxf(_wall_grab.y, feet.y + 0.35)
+	var run_dist := Vector2(_wall_plant_body.x - feet.x, _wall_plant_body.z - feet.z).length()
+	_wall_run_t = clampf(run_dist / maxf(speed, 0.1), 0.12, 0.4)
+	_wall_dur = _wall_run_t + wall_push_time
+	_anchors[0] = _hand_ideal(0)
+	_anchors[1] = _hand_ideal(1)
+	character.velocity = Vector3.ZERO
+	wall_run_started.emit(_wall_dur)
+
+
+func _process_wall_run() -> void:
+	if _time < _wall_run_t:
+		# Қабырғаға жүгіру және көтерілу. Run in and step up.
+		var u := _time / _wall_run_t
+		var p := _wall_from.lerp(_wall_plant_body, u)
+		p.y = lerpf(_wall_from.y, _wall_plant_body.y, u * u)
+		character.global_position = p
+		return
+	var v := clampf((_time - _wall_run_t) / wall_push_time, 0.0, 1.0)
+	# Итерілу: тез көтеріліп, жиекке жақындағанда баяулайды. Push: fast, easing at the top.
+	var e := 1.0 - pow(1.0 - v, 2.0)
+	var q := _wall_plant_body.lerp(_wall_grab, e)
+	character.global_position = q
+	if v >= 1.0:
+		# Жиекті ұстады. Алға басып тұрса (не секіру басылса) бірден шығады,
+		# әйтпесе асылып қалады. Caught the edge: climb straight on while the stick
+		# still points at the wall (or jump was pressed), otherwise hang there.
+		if _climb_req or _move.dot(-_normal) > 0.3:
+			_climb_req = false
+			_begin_climb()
+		else:
+			_phase = HANG
+			_time = 0.0
+			_snap_from = character.global_position
+			_drop_req = false
+			hang_started.emit({"edge": _edge, "normal": _normal, "top_y": _top_y, "stand": _stand, "can_climb": _can_climb, "from_wall_run": true})
+
+
+## Табанды қабырғаға қою салмағы (0..1). Foot plant IK weight over the run-up.
+func _wall_leg_want() -> float:
+	if _phase != WALL:
+		return 0.0
+	var plant := _wall_run_t
+	var rise := smoothstep(plant * 0.45, plant, _time)
+	var fall := 1.0 - smoothstep(plant + wall_push_time * 0.25, plant + wall_push_time * 0.7, _time)
+	return minf(rise, fall)
+
+
 # ------------------------------------------------------------------ climb
 
 func _begin_climb() -> void:
+	_pull_time = pull_duration * (0.55 if _phase == WALL else 1.0)
 	_phase = PULL
 	_time = 0.0
 	_shimmy = 0.0
 	_climb_from = character.global_position
 	_climb_up = _edge + _normal * hang_wall_distance
 	_climb_up.y = _top_y - pull_depth
-	_climb_over = _edge - _normal * 0.1
-	_climb_over.y = _top_y - 0.2
-	climb_started.emit(pull_duration, over_duration)
+	# Жиектен асу: дене бір қалыпты жылдамдықпен жоғары және ішке жылжиды
+	# (ClimbUp анимациясының өз root motion-ы сияқты), соңында баяулайды.
+	# Over the edge: the body moves up and in at a steady rate, like the climb
+	# clip's own root motion, easing out at the end.
+	_climb_over = _stand
+	climb_started.emit(_pull_time, over_duration)
 
 
 func _process_climb() -> void:
 	if _phase == PULL:
-		var u := clampf(_time / pull_duration, 0.0, 1.0)
+		var u := clampf(_time / _pull_time, 0.0, 1.0)
 		character.global_position = _climb_from.lerp(_climb_up, smoothstep(0.0, 1.0, u))
 		if u >= 1.0:
 			_phase = OVER
@@ -425,12 +596,25 @@ func _process_climb() -> void:
 			climb_over_started.emit(over_duration)
 		return
 	var v := clampf(_time / over_duration, 0.0, 1.0)
-	if v < over_edge_time:
-		character.global_position = _climb_up.lerp(_climb_over, smoothstep(0.0, 1.0, v / over_edge_time))
-	else:
-		character.global_position = _climb_over.lerp(_stand, smoothstep(0.0, 1.0, (v - over_edge_time) / (1.0 - over_edge_time)))
+	# Тұрақты жылдамдық, соңғы 20% баяулау. Steady pace, easing over the last 20%.
+	var w := v / 0.9 if v < 0.8 else 1.0 - pow(1.0 - v, 2.0) / 0.36
+	var p := _climb_up.lerp(_climb_over, clampf(w, 0.0, 1.0))
+	p.y = lerpf(_climb_up.y, _climb_over.y, _rise_at(v))
+	character.global_position = p
 	if v >= 1.0:
 		_finish(true)
+
+
+## over_rise нүктелері арасындағы мән. Piecewise-linear lookup in over_rise.
+func _rise_at(v: float) -> float:
+	if over_rise.size() < 2:
+		return smoothstep(0.0, 1.0, v)
+	for i in range(1, over_rise.size()):
+		var a := over_rise[i - 1]
+		var b := over_rise[i]
+		if v <= b.x:
+			return lerpf(a.y, b.y, clampf((v - a.x) / maxf(b.x - a.x, 0.0001), 0.0, 1.0))
+	return over_rise[over_rise.size() - 1].y
 
 
 func _finish(climbed: bool) -> void:
@@ -453,6 +637,15 @@ func _add_climb_info(space: PhysicsDirectSpaceState3D, info: Dictionary) -> void
 	var support := _ray(space, stand + Vector3.UP * 0.3, stand + Vector3.DOWN * 0.25)
 	info.stand = stand
 	info.can_climb = not support.is_empty() and _capsule_free(space, stand, capsule_radius * 0.95, capsule_height * 0.95)
+	if info.can_climb and over_reach > stand_depth:
+		# Орын болса, әрі қарай ішке шығады. Step further in when there is room.
+		var far := edge - n * over_reach
+		far.y = stand.y
+		var far_support := _ray(space, far + Vector3.UP * 0.3, far + Vector3.DOWN * 0.25)
+		var mid := stand + Vector3.UP * (capsule_height * 0.5)
+		if not far_support.is_empty() and _capsule_free(space, far, capsule_radius * 0.95, capsule_height * 0.95) \
+				and _ray(space, mid, far + Vector3.UP * (capsule_height * 0.5)).is_empty():
+			info.stand = far
 
 
 # ------------------------------------------------------------------ hand IK
@@ -481,6 +674,24 @@ func _setup_ik() -> void:
 		_ik.set_pole_node(i, _ik.get_path_to(p))
 	_ik.influence = 0.0
 	_ik.active = false
+	if wall_run_enabled and wall_step_leg.size() == 3 and skeleton.find_bone(wall_step_leg[0]) >= 0:
+		_leg_ik = TwoBoneIK3D.new()
+		_leg_ik.name = "WallStepIK"
+		skeleton.add_child(_leg_ik)
+		_leg_ik.setting_count = 1
+		_leg_ik.set_root_bone_name(0, wall_step_leg[0])
+		_leg_ik.set_middle_bone_name(0, wall_step_leg[1])
+		_leg_ik.set_end_bone_name(0, wall_step_leg[2])
+		_foot_target = Marker3D.new()
+		_foot_target.name = "WallFootTarget"
+		add_child(_foot_target)
+		_knee_pole = Marker3D.new()
+		_knee_pole.name = "WallKneePole"
+		add_child(_knee_pole)
+		_leg_ik.set_target_node(0, _leg_ik.get_path_to(_foot_target))
+		_leg_ik.set_pole_node(0, _leg_ik.get_path_to(_knee_pole))
+		_leg_ik.influence = 0.0
+		_leg_ik.active = false
 
 
 func _hand_ideal(index: int) -> Vector3:
@@ -498,36 +709,69 @@ func _hand_world(index: int) -> Vector3:
 	return p + Vector3.UP * hand_up_offset + _normal * hand_out_offset
 
 
-## Жылжығанда қолдар кезекпен адым басады: алдымен жылжу жағындағы қол.
-## While shimmying the hands step in turn, the leading hand first.
+## Жылжығанда қолдар кезекпен адым басады: артта қалған қол, екеуі де артта
+## болса, алдыңғы адымды баспаған қол. Адым дене баратын жерге қарай алға түседі.
+## While shimmying the hands step in turn: the hand that fell behind, or, when both
+## did, the one that did not step last. Each step lands ahead of where the body is going.
 func _update_hand_steps(delta: float) -> void:
-	if _step_hand >= 0:
-		_step_t += delta / hand_step_time
-		if _step_t >= 1.0:
-			_anchors[_step_hand] = _step_to
-			_step_hand = -1
+	if _advance_step(delta):
 		return
-	var dir := signf(_shimmy)
-	var order := [1, 0] if dir > 0.0 else [0, 1]
-	for i: int in order:
-		var ideal := _hand_ideal(i) + _right() * dir * 0.06
-		if _anchors[i].distance_to(ideal) > hand_step_distance:
-			_step_hand = i
-			_step_t = 0.0
-			_step_from = _anchors[i]
-			_step_to = ideal
-			return
+	var need: Array[int] = []
+	for i in 2:
+		if _anchors[i].distance_to(_hand_ideal(i)) > hand_step_distance:
+			need.append(i)
+	if need.is_empty():
+		return
+	var hand := need[0]
+	if need.size() == 2:
+		if _last_step_hand >= 0:
+			hand = 1 - _last_step_hand
+		else:
+			hand = 1 if _shimmy > 0.0 else 0
+	# Адым кезінде және келесі қолдың адымы кезінде дене жылжиды. Lead for both steps.
+	var to := _hand_ideal(hand) + _right() * _shimmy * hand_step_time * 1.5
+	var space := character.get_world_3d().direct_space_state
+	var c := _ledge_at(space, to)
+	if c.is_empty():
+		to = _hand_ideal(hand) # жиектің шеті (end of the ledge)
+	else:
+		to = c.edge
+	_step_hand = hand
+	_step_t = 0.0
+	_step_from = _anchors[hand]
+	_step_to = to
+
+
+## Басталған адымды жалғастырады. true: адым әлі жүріп жатыр.
+## Moves an ongoing hand step on. Returns true while a step is running.
+func _advance_step(delta: float) -> bool:
+	if _step_hand < 0:
+		return false
+	_step_t += delta / hand_step_time
+	if _step_t >= 1.0:
+		_anchors[_step_hand] = _step_to
+		_last_step_hand = _step_hand
+		_step_hand = -1
+		return false
+	return true
 
 
 func _update_ik(delta: float) -> void:
+	_update_leg_ik(delta)
 	var want := 0.0
 	match _phase:
 		HANG, PULL:
 			want = 1.0
+		WALL:
+			# Қолдар итерілу кезінде жиекке созылады. Hands reach for the edge during the push.
+			want = smoothstep(_wall_run_t + wall_push_time * 0.35, _wall_dur, _time)
 		OVER:
 			# Дене жиекке көтерілгенде қолдар жиектен босайды. Hands let go over the edge.
 			want = 1.0 - smoothstep(0.1, 0.45, get_phase_progress())
-	_ik_weight = move_toward(_ik_weight, want, delta / maxf(ik_blend_time, 0.001))
+	if _phase == WALL:
+		_ik_weight = want
+	else:
+		_ik_weight = move_toward(_ik_weight, want, delta / maxf(ik_blend_time, 0.001))
 	if _ik == null:
 		return
 	_ik.influence = _ik_weight
@@ -548,6 +792,31 @@ func _update_ik(delta: float) -> void:
 		var hang_pole := shoulder + right * side * 0.5 - _normal * 0.15 - Vector3.UP * 0.1
 		var pull_pole := shoulder + right * side * 0.25 + _normal * 0.5 - Vector3.UP * 0.2
 		_poles[i].global_position = hang_pole.lerp(pull_pole, pull)
+
+
+## Қабырғаны басатын табан. Places the stepping foot on the wall during the run-up.
+func _update_leg_ik(_delta: float) -> void:
+	_leg_weight = _wall_leg_want()
+	if _leg_ik == null:
+		return
+	_leg_ik.influence = _leg_weight
+	_leg_ik.active = _leg_weight > 0.0
+	if _leg_weight <= 0.0:
+		return
+	_foot_target.global_position = _wall_foot
+	var right := _right()
+	var hip := character.global_position + Vector3.UP * 0.95 + right * 0.1
+	_knee_pole.global_position = hip - _normal * 0.8 + Vector3.UP * 0.5
+
+
+## Табан IK салмағы (тесттер үшін). Foot plant IK weight, for tests and HUDs.
+func get_wall_step_weight() -> float:
+	return _leg_weight
+
+
+## Табан қабырғаға тиетін нүкте. Where the stepping foot meets the wall.
+func get_wall_step_point() -> Vector3:
+	return _wall_foot
 
 
 # ------------------------------------------------------------------ helpers

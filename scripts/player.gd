@@ -25,6 +25,11 @@ signal shot_fired(target: Node)
 ## Секіру биіктігі ≈ v²/2g = 0.58 м, ауада ≈ 0.48 с (адамның шынайы секіруіне жақын).
 ## Apex ≈ 0.58 m, air time ≈ 0.48 s: closer to a real human jump.
 @export var jump_velocity := 4.8
+## Жүгіріп келгенде аласа кедергіден өздігінен секіріп өту (осы жылдамдықтан бастап).
+## Vault low obstacles automatically when running into them at this speed or faster.
+@export var auto_vault := true
+@export var auto_vault_speed := 3.0
+@export var auto_vault_reach := 0.35
 @export var gravity := 20.0
 @export var coyote_time := 0.12
 @export var jump_buffer := 0.15
@@ -208,6 +213,7 @@ func _ready() -> void:
 		ledge.skeleton = skeleton
 		ledge.hang_started.connect(_on_hang_started)
 		ledge.climb_over_started.connect(_on_climb_over_started)
+		ledge.wall_run_started.connect(_on_wall_run_started)
 		ledge.hang_finished.connect(_on_hang_finished)
 	if ragdoll != null:
 		ragdoll.recovery_started.connect(_on_recovery_started)
@@ -346,7 +352,12 @@ func _physics_process(delta: float) -> void:
 	# Секіру: алдымен кедергіден өтуге тырысамыз. Jump: try traversal first.
 	if _jump_buf > 0.0 and (_coyote > 0.0 or on_floor) and _windup <= 0.0:
 		var probe := move_dir if amount > 0.1 else _facing_dir()
-		if traversal.try_start(probe):
+		# Жүгіріп келе жатып биік қабырғаға: табанмен басып шығамыз. Running at a
+		# wall that is too high to jump to: wall run-up and climb over.
+		if on_floor and ledge != null and not _crouched and ledge.try_wall_run(probe, hvel.length()):
+			_jump_buf = 0.0
+			return
+		if traversal.try_start(probe, hvel.length()):
 			_jump_buf = 0.0
 			return
 		_jump_buf = 0.0
@@ -369,6 +380,12 @@ func _physics_process(delta: float) -> void:
 				_windup = 0.0
 				_launch(&"JumpStand")
 				on_floor = false
+
+	# Жүгіріп келгенде аласа кедергіден өздігінен секіріп өтеміз, ал ерте секірсек,
+	# ауада кедергіге жеткенде vault-қа ауысамыз. Running into a low obstacle vaults it
+	# by itself; jumping too early turns into a vault when the body reaches it.
+	if auto_vault and _try_auto_vault(on_floor, hvel, move_dir, amount):
+		return
 
 	# Ауада қол жететін жиек болса, асыламыз. Grab a reachable ledge while airborne.
 	if not on_floor and ledge != null and _air_time > 0.05:
@@ -1109,7 +1126,7 @@ func _set_state(s: StringName) -> void:
 	if _playback.get_current_node() != s:
 		# Алдыңғы ауысу аяқталмаса travel күтіп қалады. Шұғыл күйлерге бірден өтеміз.
 		# travel() waits for a running cross-fade; urgent states cut in at once.
-		var urgent := s in [&"Jump", &"JumpStand", &"Vault", &"Mantle"]
+		var urgent := s in [&"Jump", &"JumpStand", &"Vault", &"Mantle", &"WallRun"]
 		if urgent and (_playback.get_fading_from_node() != &"" or not _playback.get_travel_path().is_empty()):
 			_playback.start(s)
 		else:
@@ -1138,6 +1155,21 @@ func _update_camera(delta: float) -> void:
 	cam_pivot.rotation_degrees = Vector3(_cam_pitch, _cam_yaw, 0.0)
 
 
+## Жүгіріп келгенде немесе ерте секіргенде аласа кедергіден өту.
+## Automatic vault when running into a low obstacle, or after jumping too early.
+func _try_auto_vault(on_floor: bool, hvel: Vector3, move_dir: Vector3, amount: float) -> bool:
+	var speed := hvel.length()
+	if speed < auto_vault_speed or amount < 0.5 or _sliding or _crouched or _attack_step > 0 or _roll_timer > 0.0:
+		return false
+	if move_dir.dot(hvel / speed) < 0.7:
+		return false
+	if on_floor:
+		return traversal.try_start(move_dir, speed, auto_vault_reach, false, true)
+	if _air_time > 0.03 and velocity.y > -6.0:
+		return traversal.try_start(hvel / speed, speed, auto_vault_reach + 0.1, true, true)
+	return false
+
+
 func _on_traversal_started(kind: StringName, duration: float, _info: Dictionary) -> void:
 	var anim_name := "Vault" if kind == TraversalVault.VAULT else "Mantle"
 	# Анимацияны өту уақытына созамыз/қысамыз. Stretch the clip to the traversal time.
@@ -1164,6 +1196,17 @@ func _on_hang_started(_info: Dictionary) -> void:
 	_set_state(&"Hang")
 
 
+func _on_wall_run_started(duration: float) -> void:
+	velocity = Vector3.ZERO
+	_jumped = false
+	_air_time = 0.0
+	_land_timer = 0.0
+	_windup = 0.0
+	var anim_len := anim_player.get_animation(&"jump_run").length
+	anim_tree.set("parameters/WallRun/speed/scale", anim_len / duration)
+	_set_state(&"WallRun")
+
+
 func _on_climb_over_started(duration: float) -> void:
 	var anim_len := anim_player.get_animation(&"ledge_climb").length
 	anim_tree.set("parameters/LedgeClimb/speed/scale", anim_len / duration)
@@ -1184,7 +1227,13 @@ func _update_hang_animation(delta: float) -> void:
 	if ledge.get_phase() == LedgeHang.PULL:
 		legs = lerpf(hang_legs, pull_legs, ledge.get_phase_progress())
 	anim_tree.set("parameters/Hang/legs/blend_amount", legs)
-	_set_state(&"LedgeClimb" if ledge.get_phase() == LedgeHang.OVER else &"Hang")
+	match ledge.get_phase():
+		LedgeHang.OVER:
+			_set_state(&"LedgeClimb")
+		LedgeHang.WALL:
+			_set_state(&"WallRun")
+		_:
+			_set_state(&"Hang")
 	# Жылжығанда дене сәл тербеледі. A slight sway while shimmying.
 	_lean = lerpf(_lean, -ledge.get_shimmy_speed() * 0.12, 6.0 * delta)
 	_apply_visual_rotation()

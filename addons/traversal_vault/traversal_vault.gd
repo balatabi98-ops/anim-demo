@@ -40,6 +40,11 @@ const MANTLE := &"mantle"
 @export_flags_3d_physics var collision_mask := 1
 @export_group("Timing")
 @export var vault_duration := 0.9
+## Жүгіріп келгенде vault тезірек өтеді: осы жылдамдықта (м/с) уақыт
+## [member vault_duration_fast] болады. A running vault is quicker: at this approach
+## speed the vault takes [member vault_duration_fast].
+@export var vault_fast_speed := 7.0
+@export var vault_duration_fast := 0.55
 @export var mantle_duration_low := 0.75
 @export var mantle_duration_high := 1.15
 ## Vault-тан кейін кейіпкер сақтайтын жылдамдық. (Exit speed after vault.)
@@ -70,6 +75,9 @@ var _time := 0.0
 var _duration := 1.0
 var _keys: Array[Vector4] = [] # xyz = position, w = normalized time
 var _dir := Vector3.FORWARD
+var _exit_speed := 0.0
+var _start_vel := Vector3.ZERO
+var _end_vel := Vector3.ZERO
 var _last_info := {}
 var _debug_mesh: MeshInstance3D
 var _debug_points: PackedVector3Array = []
@@ -107,8 +115,12 @@ func get_last_info() -> Dictionary:
 
 
 ## Берілген бағытта кедергі бар-жоғын ғана тексереді, өтуді бастамайды.
+## reach: іздеу қашықтығы (теріс болса, [member reach_distance]).
+## airborne: секіріп бара жатқанда (аяқ жерден жоғары) тексеру.
 ## Analyze without starting. Returns {} when nothing usable is ahead.
-func analyze(direction: Vector3) -> Dictionary:
+## reach overrides [member reach_distance]; airborne checks from a body already in
+## the air, measuring the obstacle from the ground under it.
+func analyze(direction: Vector3, reach := -1.0, airborne := false) -> Dictionary:
 	if character == null:
 		return {}
 	var dir := Vector3(direction.x, 0.0, direction.z)
@@ -118,10 +130,19 @@ func analyze(direction: Vector3) -> Dictionary:
 	var space := character.get_world_3d().direct_space_state
 	var origin := character.global_position
 	_debug_points.clear()
+	var air_lift := 0.0
+	if airborne:
+		# Жердің биіктігін аяқ астынан табамыз. Measure from the ground below.
+		var ground := _ray(space, origin + Vector3.UP * 0.1, origin + Vector3.DOWN * 1.6)
+		if ground.is_empty():
+			return {}
+		air_lift = origin.y - (ground.position as Vector3).y
+		origin.y = (ground.position as Vector3).y
+	var reach_d := reach_distance if reach < 0.0 else reach
 
 	# 1) Алдыңғы қабырғаны табу (тізе биіктігінде). Find the wall face at knee height.
-	var probe_h := min_height + 0.05
-	var wall := _ray(space, origin + Vector3.UP * probe_h, origin + Vector3.UP * probe_h + dir * (reach_distance + capsule_radius))
+	var probe_h := maxf(min_height + 0.05, air_lift + 0.1)
+	var wall := _ray(space, origin + Vector3.UP * probe_h, origin + Vector3.UP * probe_h + dir * (reach_d + capsule_radius))
 	if wall.is_empty():
 		return {}
 	var n: Vector3 = wall.normal
@@ -145,7 +166,7 @@ func analyze(direction: Vector3) -> Dictionary:
 	_debug_points.append(top.position)
 
 	# 3) Басымыздың үстінде кедергі жоқ па? Is the path above the obstacle open?
-	var clear_h := top_y + 0.25
+	var clear_h := maxf(top_y + 0.25, character.global_position.y + 0.25)
 	if not _ray(space, Vector3(origin.x, clear_h, origin.z), Vector3(top_probe_x.x, clear_h, top_probe_x.z)).is_empty():
 		return {}
 
@@ -197,14 +218,21 @@ func analyze(direction: Vector3) -> Dictionary:
 
 
 ## Бағытта кедергі болса, өтуді бастайды. Starts a traversal if possible.
-func try_start(direction: Vector3) -> bool:
+## speed: келу жылдамдығы (жүгіргенде vault тезірек әрі екпінін сақтайды).
+## only_vault: тек vault (мысалы, жүгіріп келіп өздігінен секіру үшін).
+## speed = approach speed: a running vault is quicker and keeps its momentum.
+## only_vault = start nothing but a vault (for automatic running vaults).
+func try_start(direction: Vector3, speed := 0.0, reach := -1.0, airborne := false, only_vault := false) -> bool:
 	if _active:
 		return false
-	var info := analyze(direction)
+	var info := analyze(direction, reach, airborne)
 	_last_info = info
 	_update_debug()
 	if info.is_empty() or info.kind == &"":
 		return false
+	if only_vault and info.kind != VAULT:
+		return false
+	info.speed = speed
 	_begin(info)
 	return true
 
@@ -215,6 +243,7 @@ func _begin(info: Dictionary) -> void:
 	_dir = info.direction
 	_time = 0.0
 	var start := character.global_position
+	_start_vel = character.velocity
 	var edge: Vector3 = info.edge
 	var top_y: float = info.top_y
 	var target: Vector3 = info.target
@@ -223,7 +252,11 @@ func _begin(info: Dictionary) -> void:
 	# Қабырғаға тиіп тұратын нүкте. Point right in front of the wall.
 	var at_wall := edge - _dir * (capsule_radius + 0.05)
 	if _kind == VAULT:
-		_duration = vault_duration
+		var speed: float = info.get("speed", 0.0)
+		var fast := clampf(inverse_lerp(vault_exit_speed, vault_fast_speed, speed), 0.0, 1.0)
+		_duration = lerpf(vault_duration, vault_duration_fast, fast)
+		_exit_speed = maxf(vault_exit_speed, speed * 0.9)
+		_end_vel = _dir * _exit_speed
 		var approach := at_wall
 		approach.y = start.y
 		# Бастапқы нүкте қабырғадан алыс болса, алдымен жақындаймыз.
@@ -238,7 +271,13 @@ func _begin(info: Dictionary) -> void:
 		_keys.append(Vector4(down.x, lerpf(target.y, apex_y, 0.45), down.z, lerpf(apex_t, land_t, 0.5)))
 		_keys.append(Vector4(target.x, target.y, target.z, land_t))
 		if land_t < 1.0:
-			_keys.append(Vector4(target.x, target.y, target.z, 1.0))
+			# Қонғанда екпінмен алға жүре береді (орын болса). Keep running on after
+			# touch-down when there is room, so a fast vault does not stop dead.
+			var run_on := target + _dir * (_exit_speed * _duration * (1.0 - land_t) * 0.8)
+			if not _capsule_free(space_state(), run_on) or not _ray(space_state(), target + Vector3.UP * 0.9, run_on + Vector3.UP * 0.9).is_empty():
+				run_on = target
+				_end_vel = Vector3.ZERO
+			_keys.append(Vector4(run_on.x, run_on.y, run_on.z, 1.0))
 	else:
 		var hf := clampf(inverse_lerp(min_height, max_mantle_height, height), 0.0, 1.0)
 		_duration = lerpf(mantle_duration_low, mantle_duration_high, hf)
@@ -271,11 +310,40 @@ func _sample(t: float) -> Vector3:
 		var a := _keys[i - 1]
 		var b := _keys[i]
 		if t <= b.w:
-			var local := 0.0 if b.w <= a.w else (t - a.w) / (b.w - a.w)
-			local = smoothstep(0.0, 1.0, local)
-			return Vector3(a.x, a.y, a.z).lerp(Vector3(b.x, b.y, b.z), local)
+			var span := b.w - a.w
+			var local := 0.0 if span <= 0.0 else (t - a.w) / span
+			var pa := Vector3(a.x, a.y, a.z)
+			var pb := Vector3(b.x, b.y, b.z)
+			if _kind != VAULT or span <= 0.0:
+				return pa.lerp(pb, smoothstep(0.0, 1.0, local))
+			# Vault: үздіксіз жылдамдықпен тегіс қисық (Hermite), кілттерде тоқтамайды.
+			# Vault: a smooth curve with continuous speed (Hermite), no stop at each key.
+			var ma := _tangent(i - 1) * (span * _duration)
+			var mb := _tangent(i) * (span * _duration)
+			var u := local
+			var u2 := u * u
+			var u3 := u2 * u
+			var p := pa * (2.0 * u3 - 3.0 * u2 + 1.0) + ma * (u3 - 2.0 * u2 + u) + pb * (-2.0 * u3 + 3.0 * u2) + mb * (u3 - u2)
+			p.y = maxf(p.y, minf(pa.y, pb.y) - 0.02) # жерге батпайды (no dipping)
+			return p
 	var last := _keys[_keys.size() - 1]
 	return Vector3(last.x, last.y, last.z)
+
+
+## Кілттегі жылдамдық (м/с). Velocity at a key: the start keeps the approach speed,
+## the end leaves at the exit speed, keys in between use their neighbours.
+func _tangent(i: int) -> Vector3:
+	var n := _keys.size()
+	if i == 0:
+		return _start_vel
+	if i == n - 1:
+		return _end_vel
+	var a := _keys[i - 1]
+	var b := _keys[i + 1]
+	var dt := (b.w - a.w) * _duration
+	if dt <= 0.0001:
+		return Vector3.ZERO
+	return Vector3(b.x - a.x, b.y - a.y, b.z - a.z) / dt
 
 
 func _finish() -> void:
@@ -283,7 +351,7 @@ func _finish() -> void:
 	_active = false
 	_kind = &""
 	set_physics_process(false)
-	character.velocity = _dir * vault_exit_speed if kind == VAULT else Vector3.ZERO
+	character.velocity = _dir * _exit_speed if kind == VAULT else Vector3.ZERO
 	traversal_finished.emit(kind)
 
 
@@ -291,6 +359,10 @@ func _finish() -> void:
 func cancel() -> void:
 	if _active:
 		_finish()
+
+
+func space_state() -> PhysicsDirectSpaceState3D:
+	return character.get_world_3d().direct_space_state
 
 
 func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:

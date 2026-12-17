@@ -37,7 +37,7 @@
 | `grab_min_height`, `grab_max_height` | Жиек аяқтан осы аралықта болса, қол жетеді |
 | `hang_depth`, `hang_wall_distance` | Асылғандағы дененің орны |
 | `shimmy_speed` | Жиекпен жылжу жылдамдығы |
-| `pull_duration`, `over_duration`, `over_edge_time` | Үстіне шығу уақыттары (анимацияңызға сәйкестендіріңіз) |
+| `pull_duration`, `over_duration`, `over_reach` | Үстіне шығу уақыттары және жиектен қаншалық ішке шығатыны |
 | `hand_spacing`, `hand_up_offset`, `hand_out_offset` | Қолдың жиектегі орны |
 | `hand_step_time`, `hand_step_distance` | Жылжығандағы қол адымы |
 
@@ -88,7 +88,7 @@ A ledge hang system for any `CharacterBody3D`. While airborne the character grab
 | `grab_min_height`, `grab_max_height` | Ledge height above the feet that the hands can reach |
 | `hang_depth`, `hang_wall_distance` | Body placement while hanging |
 | `shimmy_speed` | Shimmy speed |
-| `pull_duration`, `over_duration`, `over_edge_time` | Climb timing (match your animation) |
+| `pull_duration`, `over_duration`, `over_reach` | Climb timing and how far in from the edge the climb ends |
 | `hand_spacing`, `hand_up_offset`, `hand_out_offset` | Hand placement on the edge |
 | `hand_step_time`, `hand_step_distance` | Hand steps while shimmying |
 
