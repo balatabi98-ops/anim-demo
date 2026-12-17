@@ -14,6 +14,7 @@ const ACTIONS := {
 	"attack": [KEY_F, KEY_J],
 	"reload": [KEY_R],
 	"weapon_next": [KEY_Q],
+	"drop_weapon": [KEY_X],
 	"emote_menu": [KEY_E],
 	"toggle_debug": [KEY_F1],
 }

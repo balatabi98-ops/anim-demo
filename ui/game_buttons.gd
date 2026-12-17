@@ -9,6 +9,7 @@ extends CanvasLayer
 var player: LabPlayer
 var _weapon_btn: Button
 var _reload_btn: Button
+var _drop_btn: Button
 var _emote_btn: Button
 var _panel: PanelContainer
 var _list: VBoxContainer
@@ -30,9 +31,11 @@ func _ready() -> void:
 	add_child(bar)
 	_weapon_btn = _button("Weapon", "Қару: Жұдырық", _on_weapon)
 	_reload_btn = _button("Reload", "Оқтау", _on_reload)
+	_drop_btn = _button("Drop", "Тастау", _on_drop)
 	_emote_btn = _button("Emotes", "Анимациялар (101)", toggle_panel)
 	bar.add_child(_weapon_btn)
 	bar.add_child(_reload_btn)
+	bar.add_child(_drop_btn)
 	bar.add_child(_emote_btn)
 	_cross = Control.new()
 	_cross.name = "Crosshair"
@@ -158,6 +161,11 @@ func _on_weapon() -> void:
 		player.next_weapon()
 
 
+func _on_drop() -> void:
+	if player:
+		player.drop_weapon()
+
+
 func _on_reload() -> void:
 	if player:
 		player.reload()
@@ -181,6 +189,9 @@ func _refresh() -> void:
 		_weapon_btn.text = txt
 	var pistol := w == &"pistol"
 	_reload_btn.visible = pistol
+	var armed := w != &"fists"
+	if _drop_btn.visible != armed:
+		_drop_btn.visible = armed
 	var r := "Оқтап жатыр..." if player.is_reloading() else "Оқтау %d/%d" % [player.ammo, player.magazine_size]
 	if _reload_btn.text != r:
 		_reload_btn.text = r

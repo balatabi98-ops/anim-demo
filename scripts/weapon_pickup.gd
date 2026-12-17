@@ -6,6 +6,8 @@ extends Area3D
 @export var weapon: StringName = WeaponModels.SWORD
 ## Алынған соң қайта пайда болу уақыты (0 - қайта шықпайды). Respawn time, 0 = never.
 @export var respawn_time := 0.0
+## Тасталған қару бірден қайта алынбасын (с). Delay before a dropped weapon can be taken.
+@export var pickup_delay := 0.0
 
 var _model: Node3D
 var _t := 0.0
@@ -45,6 +47,11 @@ func _ready() -> void:
 	_label.outline_size = 10
 	add_child(_label)
 	body_entered.connect(_on_body_entered)
+	if pickup_delay > 0.0:
+		monitoring = false
+		get_tree().create_timer(pickup_delay).timeout.connect(func() -> void:
+			if visible:
+				monitoring = true)
 
 
 func _process(delta: float) -> void:

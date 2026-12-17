@@ -35,6 +35,18 @@ func _press(action: String, frames := 2) -> void:
 	Input.action_release(action)
 
 
+
+## Қаруды қолға береміз, тасталған қаруларды алып тастаймыз. Arm the player; clear drops.
+func _arm(w: StringName) -> void:
+	player.give_weapon(w)
+	_clear_drops()
+
+
+func _clear_drops() -> void:
+	for c in lab.get_children():
+		if String(c.name).begins_with("Dropped_"):
+			c.free()
+
 ## Кейіпкерді қойып, нысанға қаратамыз. Place the player and face a point.
 func _stand(pos: Vector3, look_at_point: Vector3) -> void:
 	for a in ["move_forward", "move_back", "move_left", "move_right", "attack", "jump"]:
@@ -135,14 +147,30 @@ func _run() -> void:
 	var pistol_pick := lab.get_node("Arena/PickupPistol") as WeaponPickup
 	pistol_pick._on_body_entered(player)
 	_check(player.weapon == &"pistol" and player.ammo == player.magazine_size and not pistol_pick.visible, "тапанша алынды, 8 оқ")
+	await _frames(2)
+	var dropped_sword := lab.get_node_or_null("Dropped_sword") as WeaponPickup
+	_check(not player.has_weapon(&"sword") and dropped_sword != null and dropped_sword.visible \
+			and dropped_sword.global_position.distance_to(player.global_position) < 2.0,
+			"тапаншаны алғанда қылыш жерге түсті (жоғалмады)")
+	_check(player._pistol_model.is_visible_in_tree() and not player._sword_model.is_visible_in_tree(), "қолда тек тапанша")
+	await _frames(20)
+	_check(not player.has_weapon(&"sword"), "тасталған қылыш бірден қайта алынбайды")
+	dropped_sword._on_body_entered(player)
+	await _frames(2)
+	var dropped_pistol := lab.get_node_or_null("Dropped_pistol") as WeaponPickup
+	_check(player.weapon == &"sword" and dropped_pistol != null, "жердегі қылышты қайта алса, тапанша түседі")
 
-	print("== қару ауыстыру (switching)")
+	print("== қару ауыстыру және тастау (switching, dropping)")
 	var order := []
-	for i in 3:
+	for i in 2:
 		await _press("weapon_next")
 		await _frames(2)
 		order.append(player.weapon)
-	_check(order == [&"fists", &"sword", &"pistol"], "Q: жұдырық -> қылыш -> тапанша (%s)" % str(order))
+	_check(order == [&"fists", &"sword"], "Q: жұдырық <-> қолдағы қару (%s)" % str(order))
+	await _press("drop_weapon")
+	await _frames(3)
+	_check(player.weapon == &"fists" and not player.has_weapon(&"sword") and lab.get_node_or_null("Dropped_sword") != null, "X / «Тастау»: қылыш жерге түсті, енді жұдырық")
+	_clear_drops()
 
 	print("== жұдырық комбосы манекенге (fists on a dummy)")
 	player.equip(&"fists")
@@ -171,7 +199,7 @@ func _run() -> void:
 
 	print("== қылыш комбосы (sword combo)")
 	await _park(target, spot, spot + Vector3(0, 0, -1))
-	player.equip(&"sword")
+	_arm(&"sword")
 	await _stand(spot + Vector3(0, 0, -1.6), spot)
 	seen.clear()
 	hits0 = target.hits_taken
@@ -198,7 +226,7 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return not target.is_down(), 900)
 
 	print("== тапанша (pistol)")
-	player.equip(&"pistol")
+	_arm(&"pistol")
 	await _park(target, spot, spot + Vector3(0, 0, -1))
 	await _stand(spot + Vector3(0, 0, -5.0), spot)
 	await _frames(30)
@@ -237,7 +265,7 @@ func _run() -> void:
 
 	print("== жәшік пен бөшке (crates and barrels)")
 	var crate := lab.get_node("Arena/Crate4") as BalaDestructible
-	player.equip(&"sword")
+	_arm(&"sword")
 	var cpos := crate.get_node("Body").global_position as Vector3
 	await _stand(Vector3(cpos.x, 0.0, cpos.z) + Vector3(1.4, 0, 0), Vector3(cpos.x, 0.0, cpos.z))
 	for k in 2:
@@ -252,7 +280,7 @@ func _run() -> void:
 	var near := _dummy("Dummy_Talk")
 	await _park(near, Vector3(bpos.x + 1.8, 0.0, bpos.z + 0.5), Vector3(bpos.x, 0.0, bpos.z))
 	await _stand(Vector3(bpos.x - 10.0, 0.0, bpos.z), Vector3(bpos.x, 0.0, bpos.z))
-	player.equip(&"pistol")
+	_arm(&"pistol")
 	await _frames(10)
 	await _aim_at(bpos)
 	player._fire_cd = 0.0
@@ -352,7 +380,7 @@ func _run() -> void:
 		player.stop_emote()
 		if deepest > 0.05:
 			through.append("%s %.2f" % [clip, deepest])
-	player.equip(&"sword")
+	_arm(&"sword")
 	await _stand(Vector3(-20, 0, 26.8), Vector3(-20, 0, 30))
 	var deepest_sword := -9.0
 	for k in 3:

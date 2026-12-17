@@ -375,6 +375,43 @@ func _run() -> void:
 		await _frames(10)
 	_check(absf(cap.height - 1.8) < 0.01 and String(playback.get_current_node()) == "Move", "back on its feet after the slide (%s)" % playback.get_current_node())
 
+	print("== Slide leans toward the turn")
+	var slide_node := (player.anim_tree.tree_root as AnimationNodeStateMachine).get_node(&"Slide") as AnimationNodeAnimation
+	_check(player.anim_player.has_animation(&"slide_left"), "mirrored left slide clip exists")
+	_check(LabPlayer.slide_side_left(Vector3(0, 0, -5), Vector3(-0.7, 0, -0.7), false) and not LabPlayer.slide_side_left(Vector3(0, 0, -5), Vector3(0.7, 0, -0.7), true), "stick left of the run picks the left slide, right picks the right")
+	# Айна дұрыс па: сол санның позасы оң санның айнадағы бейнесі. Mirror check on the thighs.
+	var sk: Skeleton3D = player.skeleton
+	var src: Animation = player.anim_player.get_animation(&"slide")
+	var mir: Animation = player.anim_player.get_animation(&"slide_left")
+	var worst_m := 0.0
+	for tt in [0.3, 0.9, 1.5]:
+		var a := _bone_global(sk, src, "thigh_r", tt)
+		var b := _bone_global(sk, mir, "thigh_l", tt)
+		var calf_a := _bone_global(sk, src, "foot_r", tt).origin
+		var calf_b := _bone_global(sk, mir, "foot_l", tt).origin
+		worst_m = maxf(worst_m, (Vector3(-calf_a.x, calf_a.y, calf_a.z) - calf_b).length())
+		worst_m = maxf(worst_m, (Vector3(-a.origin.x, a.origin.y, a.origin.z) - b.origin).length())
+	_check(worst_m < 0.02, "left slide is the right slide mirrored (feet within %.3f m)" % worst_m)
+	await _place(Vector3(-4, 0.05, 6.0))
+	player._cam_yaw = 0.0
+	Input.action_press("move_forward")
+	await _frames(40)
+	Input.action_press("move_left")
+	await _frames(3)
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(6)
+	_check(String(playback.get_current_node()) == "Slide" and slide_node.animation == &"slide_left", "turning left into a slide plays the left slide (%s)" % slide_node.animation)
+	Input.action_release("move_left")
+	Input.action_release("move_forward")
+	await _frames(90)
+	if player.state == &"crouch":
+		Input.action_press("crouch")
+		await _frames(2)
+		Input.action_release("crouch")
+		await _frames(10)
+
 	print("== Fixed touch joystick")
 	await _place(Vector3(0, 0.05, 2))
 	var touch: CanvasLayer = lab.get_node("TouchControls")
@@ -415,3 +452,26 @@ func _run() -> void:
 
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
+
+
+## Сүйектің анимациядағы қаңқа-кеңістігі позасы. Bone pose in skeleton space at time t.
+func _bone_global(sk: Skeleton3D, a: Animation, bone: String, t: float) -> Transform3D:
+	var b := sk.find_bone(bone)
+	var chain: Array[int] = []
+	while b >= 0:
+		chain.push_front(b)
+		b = sk.get_bone_parent(b)
+	var g := Transform3D()
+	for i in chain:
+		var rest := sk.get_bone_rest(i)
+		var pos := rest.origin
+		var rot := rest.basis.get_rotation_quaternion()
+		var path := NodePath("Armature/Skeleton3D:" + sk.get_bone_name(i))
+		var pt := a.find_track(path, Animation.TYPE_POSITION_3D)
+		var rt := a.find_track(path, Animation.TYPE_ROTATION_3D)
+		if pt >= 0:
+			pos = a.position_track_interpolate(pt, t)
+		if rt >= 0:
+			rot = a.rotation_track_interpolate(rt, t)
+		g = g * Transform3D(Basis(rot), pos)
+	return g

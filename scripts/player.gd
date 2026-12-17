@@ -135,6 +135,8 @@ var _slide_time := 0.0
 var _slide_speed := 0.0
 var _slide_dir := Vector3.FORWARD
 var _slide_exit := 0.0
+var _slide_left := false
+const SLIDE_LEFT := &"slide_left"
 var _stance := 0.0
 var _cam_h := 0.0
 var _roll_dir := Vector3.FORWARD
@@ -191,6 +193,7 @@ func _ready() -> void:
 	add_to_group("camera_look")
 	_attach_weapons()
 	_playback = anim_tree.get("parameters/playback")
+	_make_slide_mirror()
 	anim_tree.set("parameters/LandSoft/dip/blend_amount", soft_land_depth)
 	anim_tree.set("parameters/Jump/tuck/blend_amount", running_jump_tuck)
 	_cam_h = camera_height
@@ -250,6 +253,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
 
+	if Input.is_action_just_pressed("drop_weapon"):
+		drop_weapon()
 	if Input.is_action_just_pressed("weapon_next") and not is_down():
 		next_weapon()
 	if ragdoll != null and ragdoll.is_ragdoll():
@@ -406,7 +411,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Отыру/тұру, сырғуды бастау және капсула биіктігі. Crouch toggle, slide start, capsule size.
-func _update_crouch(on_floor: bool, hvel: Vector3, move_dir: Vector3, amount: float, delta: float) -> void:
+func _update_crouch(on_floor: bool, hvel: Vector3, move_dir: Vector3, _amount: float, delta: float) -> void:
 	var crouch_pressed := Input.is_action_just_pressed("crouch")
 	if _sliding:
 		if not on_floor:
@@ -421,7 +426,7 @@ func _update_crouch(on_floor: bool, hvel: Vector3, move_dir: Vector3, amount: fl
 				_jump_buf = 0.0
 	elif on_floor and crouch_pressed and _roll_timer <= 0.0 and _windup <= 0.0:
 		if hvel.length() > slide_min_speed:
-			_start_slide(hvel)
+			_start_slide(hvel, move_dir)
 		elif _crouched:
 			if _can_stand():
 				_crouched = false
@@ -445,7 +450,30 @@ func _update_crouch(on_floor: bool, hvel: Vector3, move_dir: Vector3, amount: fl
 	_stance = move_toward(_stance, want, delta * 6.0)
 
 
-func _start_slide(hvel: Vector3) -> void:
+## Сырғу сол жаққа бұрылса, айналған анимация ойнайды. Slide toward the turn side.
+func _make_slide_mirror() -> void:
+	var lib := anim_player.get_animation_library(&"")
+	if lib == null or not lib.has_animation(&"slide") or lib.has_animation(SLIDE_LEFT):
+		return
+	lib.add_animation(SLIDE_LEFT, AnimMirror.mirror(lib.get_animation(&"slide"), skeleton, "Armature/Skeleton3D"))
+
+
+## Сырғу қай жаққа еңкейеді: джойстик жылдамдықтан солға бұрылса, сол жаққа.
+## Which side the slide leans to: left when the stick turns left of the run direction.
+static func slide_side_left(hvel: Vector3, move_dir: Vector3, prefer_left: bool) -> bool:
+	if move_dir.length() < 0.2 or hvel.length() < 0.1:
+		return prefer_left
+	var a := Vector3(hvel.x, 0, hvel.z).signed_angle_to(Vector3(move_dir.x, 0, move_dir.z), Vector3.UP)
+	if absf(a) < 0.05:
+		return prefer_left
+	return a > 0.0
+
+
+func _start_slide(hvel: Vector3, move_dir := Vector3.ZERO) -> void:
+	_slide_left = slide_side_left(hvel, move_dir, _slide_left)
+	var node := (anim_tree.tree_root as AnimationNodeStateMachine).get_node(&"Slide") as AnimationNodeAnimation
+	if node != null and anim_player.has_animation(SLIDE_LEFT):
+		node.animation = SLIDE_LEFT if _slide_left else &"slide"
 	_sliding = true
 	_crouched = false
 	_slide_time = 0.0
@@ -574,11 +602,51 @@ func _melee_strike(power: int) -> void:
 # ------------------------------------------------------------------ weapons
 
 ## Қаруды алды (жерден). Picked up a weapon: it is equipped at once.
+## Бір қолда бір қару: жаңасын алса, ескісі жерге түседі. One weapon at a time:
+## picking up a new one drops the one already carried.
 func give_weapon(w: StringName) -> void:
+	for other: StringName in [SWORD, PISTOL]:
+		if other != w and _owned.has(other):
+			_drop(other)
 	_owned[w] = true
 	if w == PISTOL:
 		ammo = magazine_size
 	equip(w)
+
+
+## Қолдағы қаруды жерге тастау (X пернесі, «Тастау» батырмасы), сосын жұдырықпен ұрады.
+## Drop the carried weapon (X key, «Тастау» button); then it fights with fists.
+func drop_weapon() -> void:
+	if weapon == FISTS or is_down():
+		return
+	_drop(weapon)
+	equip(FISTS)
+
+
+func _drop(w: StringName) -> void:
+	_owned.erase(w)
+	if weapon == w:
+		_cancel_reload()
+		_attack_step = 0
+		_attack_queued = false
+		weapon = FISTS
+		if _sword_model:
+			_sword_model.visible = false
+		if _pistol_model:
+			_pistol_model.visible = false
+		weapon_changed.emit(weapon)
+	var level := get_parent()
+	if level == null:
+		return
+	var pick := Area3D.new()
+	pick.set_script(load("res://scripts/weapon_pickup.gd"))
+	pick.set("weapon", w)
+	pick.set("pickup_delay", 1.2)
+	pick.name = "Dropped_" + String(w)
+	level.add_child(pick)
+	var fwd := visual.global_basis.z
+	fwd.y = 0.0
+	pick.global_position = global_position + fwd.normalized() * 1.5 + Vector3.UP * 0.05
 
 
 func has_weapon(w: StringName) -> bool:
