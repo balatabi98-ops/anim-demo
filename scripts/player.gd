@@ -594,7 +594,11 @@ func is_crouching() -> bool:
 ## Punch combo: each press is one hit; pressing again near the end chains the next.
 func _update_attack(on_floor: bool, delta: float) -> void:
 	var pressed := Input.is_action_just_pressed("attack")
-	var busy := not on_floor or _sliding or _roll_timer > 0.0 or _windup > 0.0 or _slide_exit > 0.0 \
+	# Манекенге соғылып сәл көтерілсе (секірмей), соққы үзілмейді.
+	# A small bump off the floor (not a jump, e.g. pushed up by a flinching dummy)
+	# does not cancel the combo.
+	var grounded := on_floor or (not _jumped and _air_time < 0.25)
+	var busy := not grounded or _sliding or _roll_timer > 0.0 or _windup > 0.0 or _slide_exit > 0.0 \
 		or (_land_timer > 0.0 and _hard_land)
 	if weapon == PISTOL:
 		_update_pistol(pressed, busy, delta)
@@ -1246,7 +1250,7 @@ func _update_animation() -> void:
 		new_state = &"JumpStand"
 	elif is_on_floor() and _roll_timer > 0.0:
 		new_state = &"Roll"
-	elif is_on_floor() and _attack_step > 0 and ATTACKS.has(weapon):
+	elif _attack_step > 0 and ATTACKS.has(weapon) and (is_on_floor() or not _jumped):
 		new_state = ATTACKS[weapon][_attack_step - 1][0]
 	elif is_on_floor():
 		if _land_timer > 0.0:
