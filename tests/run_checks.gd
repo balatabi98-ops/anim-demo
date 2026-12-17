@@ -480,32 +480,33 @@ func _run() -> void:
 	lh4.release()
 	await _frames(45)
 
-	print("== Round 4: wall run-up on the 2.9 m wall")
-	await _place(Vector3(0, 0.05, -26.0))
-	Input.action_press("move_forward")
-	var wall_seen := false
-	var foot_w := 0.0
-	var wpressed := false
-	var climbed := false
-	for i in 240:
-		await physics_frame
-		if not wpressed and player.global_position.z <= -30.4:
-			wpressed = true
-			Input.action_press("jump")
-		elif wpressed:
-			Input.action_release("jump")
-		if lh4.get_phase() == LedgeHang.WALL:
-			wall_seen = true
-			foot_w = maxf(foot_w, lh4.get_wall_step_weight())
-		if lh4.get_phase() == LedgeHang.OVER:
-			climbed = true
-		if climbed and not lh4.is_active():
-			break
-	Input.action_release("move_forward")
-	await _frames(10)
-	_check(wall_seen, "running jump at the 2.9 m wall starts a wall run-up")
-	_check(foot_w > 0.95, "a foot is planted on the wall (IK weight %.2f)" % foot_w)
-	_check(absf(player.global_position.y - 2.9) < 0.1 and player.is_on_floor(), "climbs out on top of the 2.9 m wall (y=%.2f)" % player.global_position.y)
+	print("== Wall run-up on the 3.5 m wall (jump close, far, and early)")
+	for jz in [-30.4, -29.6, -28.9]:
+		await _place(Vector3(0, 0.05, -24.0))
+		Input.action_press("move_forward")
+		var wall_seen := false
+		var foot_w := 0.0
+		var wpressed := false
+		var climbed := false
+		for i in 300:
+			await physics_frame
+			if not wpressed and player.global_position.z <= jz:
+				wpressed = true
+				Input.action_press("jump")
+			elif wpressed:
+				Input.action_release("jump")
+			if lh4.get_phase() == LedgeHang.WALL:
+				wall_seen = true
+				foot_w = maxf(foot_w, lh4.get_wall_step_weight())
+			if lh4.get_phase() == LedgeHang.OVER:
+				climbed = true
+			if climbed and not lh4.is_active():
+				break
+		Input.action_release("move_forward")
+		await _frames(10)
+		_check(wall_seen, "jump at z=%.1f toward the 3.5 m wall starts a wall run-up" % jz)
+		_check(foot_w > 0.95, "a foot is planted on the wall (IK weight %.2f)" % foot_w)
+		_check(absf(player.global_position.y - 3.5) < 0.1 and player.is_on_floor(), "climbs out on top of the 3.5 m wall (y=%.2f)" % player.global_position.y)
 
 	print("== Round 4: fence vault without jumping and with an early jump")
 	for early in [false, true]:
@@ -630,6 +631,41 @@ func _run() -> void:
 	Input.action_release("move_back")
 	await _frames(20)
 	_check(not lc.is_active() and player.is_on_floor() and player.global_position.y < 0.1, "climbs down and steps off at the bottom (y=%.2f)" % player.global_position.y)
+
+	print("== Ladder: grab from the side, at an angle, and with jump")
+	var side_cases := [[Vector3(-21.45, 0.05, -28.25), 35.0], [Vector3(-22.55, 0.05, -28.25), -35.0], [Vector3(-20.9, 0.05, -28.4), 62.0], [Vector3(-22.0, 0.05, -27.6), 0.0]]
+	var side_fail := []
+	for c in side_cases:
+		lc.release()
+		await _place(c[0])
+		player._cam_yaw = c[1]
+		await _frames(4)
+		Input.action_press("move_forward")
+		var got := false
+		for i in 90:
+			await physics_frame
+			if lc.is_active():
+				got = true
+				break
+		Input.action_release("move_forward")
+		if not got:
+			side_fail.append(c)
+		lc.release()
+		await _frames(30)
+	_check(side_fail.is_empty(), "grabs the ladder when coming from the side or at an angle (missed: %s)" % str(side_fail))
+	player._cam_yaw = 0.0
+	await _place(Vector3(-21.5, 0.05, -28.3))
+	player._yaw = PI
+	player._apply_visual_rotation()
+	await _frames(4)
+	Input.action_press("jump")
+	await _frames(3)
+	Input.action_release("jump")
+	await _frames(10)
+	var jump_grab := lc.is_active()
+	lc.release()
+	await _frames(30)
+	_check(jump_grab, "jump next to the ladder grabs it")
 
 	print("\nRESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)

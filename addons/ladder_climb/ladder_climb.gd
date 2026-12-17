@@ -24,6 +24,9 @@ const EXIT := &"exit"
 ## Дене баспалдақтан қаншалық алыс. Body distance from the ladder plane.
 @export var body_offset := 0.36
 ## Баспалдаққа жабысу арақашықтығы. How close the body must be to grab on.
+## Баспалдақтың бүйірінен қаншалықты алыс тұрып та ұстай алады (м).
+## How far beside the ladder's rails the character can still grab it (m).
+@export var side_reach := 0.55
 @export var grab_distance := 0.9
 ## Үстіне шығатын биіктік (жоғарыдан қанша төмен). Climb off this far below the top.
 @export var exit_below_top := 1.0
@@ -102,13 +105,15 @@ func get_limb_target(index: int) -> Vector3:
 
 ## Жерде жүргенде шақырыңыз. move_dir: джойстик. true - баспалдаққа жабысты.
 ## Call while walking on the floor; true when the body grabbed a ladder.
-func try_attach(move_dir: Vector3) -> bool:
-	if _phase != &"" or character == null or move_dir.length() < 0.5:
+func try_attach(move_dir: Vector3, min_dot := 0.3) -> bool:
+	if _phase != &"" or character == null or move_dir.length() < 0.3:
 		return false
 	var ladder := find_ladder(character.global_position)
 	if ladder == null:
 		return false
-	if move_dir.normalized().dot(-ladder.get_normal()) < 0.6:
+	# Қиғаш келсе де ұстайды (телефонда джойстик дәл тура болмайды).
+	# Approaching at an angle still grabs: a phone stick is rarely straight.
+	if move_dir.normalized().dot(-ladder.get_normal()) < min_dot:
 		return false
 	_ladder = ladder
 	_phase = CLIMB
@@ -117,6 +122,9 @@ func try_attach(move_dir: Vector3) -> bool:
 	_u = clampf(character.global_position.y - ladder.global_position.y, 0.0, ladder.height - exit_below_top)
 	_vel = 0.0
 	_jump_req = false
+	# Алдыңғы өрмелеуден қалған джойстик бағыты бірден түсіріп жібермесін.
+	# Start from this push, not a stale one left from the last climb.
+	_move = move_dir
 	character.velocity = Vector3.ZERO
 	ladder_started.emit()
 	return true
@@ -129,7 +137,7 @@ func find_ladder(feet: Vector3) -> Ladder:
 		if l == null:
 			continue
 		var local := l.to_local(feet)
-		if absf(local.x) < l.width * 0.5 + 0.2 and local.z > 0.0 and local.z < grab_distance and local.y > -0.3 and local.y < 0.6:
+		if absf(local.x) < l.width * 0.5 + side_reach and local.z > -0.05 and local.z < grab_distance and local.y > -0.3 and local.y < 0.6:
 			return l
 	return null
 
@@ -214,6 +222,7 @@ func _process_exit() -> void:
 
 func _finish(on_top: bool) -> void:
 	_phase = &""
+	_move = Vector3.ZERO
 	_time = 0.0
 	_vel = 0.0
 	if on_top:

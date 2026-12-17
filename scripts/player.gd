@@ -91,6 +91,8 @@ signal shot_fired(target: Node)
 ## Құлап, денесі тынышталған соң осынша секундтан кейін өзі тұрады (0 = өзі тұрмайды).
 ## Get up by itself this long after the body comes to rest (0 = never by itself).
 @export var auto_get_up_delay := 1.2
+## Осыдан ұзақ жатса, дене толық тынышталмаса да тұрады. Get up after this long anyway.
+@export var max_down_time := 3.5
 @export_group("Ledge")
 ## Асылғанда тізенің бүгілуі (0 - түзу, 1 - құлау позасы). Knee bend while hanging.
 @export_range(0.0, 1.0) var hang_legs := 0.3
@@ -200,6 +202,7 @@ var _reload_timer := 0.0
 var _gun_blend := 0.0
 var _emote: StringName = &""
 var _emote_timer := 0.0
+var _emote_stuck := 0.0
 var shots_fired := 0
 var melee_hits := 0
 
@@ -207,6 +210,7 @@ var _sword_model: Node3D
 var _pistol_model: Node3D
 
 var _down_timer := 0.0 # денесі тынышталған соң өткен уақыт (time since the body settled)
+var _down_total := 0.0 # құлағаннан бергі уақыт (time since knocked down)
 var _getup_timer := 0.0
 var _swimming := false
 var _swim_blend := 0.0
@@ -386,6 +390,11 @@ func _physics_process(delta: float) -> void:
 	# Баспалдаққа қарай жүрсек, өрмелей бастаймыз. Walking into a ladder starts climbing.
 	if on_floor and ladder != null and not _sliding and _attack_step == 0 and ladder.try_attach(move_dir * amount):
 		return
+	# Баспалдақ жанында ▲ басса да ұстайды. Jump next to a ladder also grabs it.
+	if on_floor and ladder != null and _jump_buf > 0.0 and not _sliding and _attack_step == 0 \
+			and ladder.try_attach(move_dir if amount > 0.1 else _facing_dir(), 0.0):
+		_jump_buf = 0.0
+		return
 
 	# Секіру: алдымен кедергіден өтуге тырысамыз. Jump: try traversal first.
 	if _jump_buf > 0.0 and (_coyote > 0.0 or on_floor) and _windup <= 0.0:
@@ -423,6 +432,12 @@ func _physics_process(delta: float) -> void:
 	# ауада кедергіге жеткенде vault-қа ауысамыз. Running into a low obstacle vaults it
 	# by itself; jumping too early turns into a vault when the body reaches it.
 	if auto_vault and _try_auto_vault(on_floor, hvel, move_dir, amount):
+		return
+
+	# Ерте секіріп, биік қабырғаға ауада жетсек те, табанмен басып шығамыз.
+	# Jumped early at a tall wall: start the run-up once the body is close to it.
+	if not on_floor and ledge != null and _jumped and _air_time > 0.05 and _air_time < 0.9 and amount > 0.3 \
+			and hvel.dot(move_dir) > 1.5 and ledge.try_wall_run(move_dir, hvel.length(), true):
 		return
 
 	# Ауада қол жететін жиек болса, асыламыз. Grab a reachable ledge while airborne.
@@ -874,8 +889,13 @@ func apply_damage(amount: float, hit_position := Vector3.INF, impulse := Vector3
 ## Кітапханадағы 101 анимацияның кез келгенін кейіпкерге ойнату.
 ## Play any of the 101 library clips on the player. Move, jump or attack to stop.
 func play_emote(clip: StringName) -> bool:
-	if is_down() or not is_on_floor():
+	if is_down() or not is_on_floor() or _swimming or traversal.is_active() \
+			or (ledge != null and ledge.is_active()) or (ladder != null and ladder.is_active()):
 		return false
+	_sliding = false
+	_roll_timer = 0.0
+	_windup = 0.0
+	_land_timer = 0.0
 	if not anim_player.has_animation_library(&"lib"):
 		var lib := LibraryClips.get_library()
 		if lib == null:
@@ -888,6 +908,7 @@ func play_emote(clip: StringName) -> bool:
 	node.animation = full
 	var a := anim_player.get_animation(full)
 	_emote = full
+	_emote_stuck = 0.0
 	_emote_timer = INF if a.loop_mode != Animation.LOOP_NONE else a.length
 	_attack_step = 0
 	_cancel_reload()
@@ -913,7 +934,13 @@ func get_emote() -> StringName:
 func _update_emote(delta: float, rm_vel := Vector3.ZERO) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	_emote_timer -= delta
-	if input.length() > 0.2 or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") \
+	# Анимация басқа күйге ауысып кетсе (не ойнамай қалса), тоқтатамыз: кейіпкер қатып қалмасын.
+	# If the tree left the Emote state, stop too, so the character never stays locked.
+	if _playback.get_current_node() != &"Emote" and _playback.get_travel_path().is_empty():
+		_emote_stuck += delta
+	else:
+		_emote_stuck = 0.0
+	if input.length() > 0.2 or _emote_stuck > 0.3 or is_down() or ragdoll != null and ragdoll.is_ragdoll() or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") \
 			or Input.is_action_just_pressed("crouch") or _emote_timer <= 0.0:
 		_jump_buf = 0.0
 		stop_emote()
@@ -929,11 +956,31 @@ func _update_emote(delta: float, rm_vel := Vector3.ZERO) -> void:
 ## Құлап жатыр: денесі тынышталса, біраздан соң өзі тұрады, не секіру батырмасымен тұрады.
 ## Down: once the body is still, get up after a moment, or at once on jump.
 func _update_ragdoll(delta: float) -> void:
+	_down_total += delta
 	if ragdoll.state == BalaRagdoll.State.SETTLED:
 		_down_timer += delta
-		if Input.is_action_just_pressed("jump") or (auto_get_up_delay > 0.0 and _down_timer >= auto_get_up_delay):
-			ragdoll.recover()
+	# Тұру: дене тынышталса, не ▲ басылса, не дене әлі де сәл дірілдеп тұрса да біраздан соң
+	# (телефонда физика толық тынышталмауы мүмкін), кейіпкер міндетті түрде тұрады.
+	# Get up once the body is still, on jump, or anyway after a while: on phones the
+	# physics may keep twitching and never fully settle, so never stay down for good.
+	var slow := _ragdoll_speed() < 1.0
+	var want := (ragdoll.state == BalaRagdoll.State.SETTLED and auto_get_up_delay > 0.0 and _down_timer >= auto_get_up_delay) \
+		or (Input.is_action_just_pressed("jump") and _down_total > 0.6 and (slow or ragdoll.state == BalaRagdoll.State.SETTLED)) \
+		or (_down_total > max_down_time and slow) or _down_total > max_down_time + 3.0
+	if want:
+		ragdoll.recover()
 	_update_camera(delta)
+
+
+## Рэгдолл сүйектерінің орташа жылдамдығы. Average speed of the ragdoll bodies.
+func _ragdoll_speed() -> float:
+	var bones := ragdoll.get_physical_bones()
+	if bones.is_empty():
+		return 0.0
+	var v := 0.0
+	for pb in bones:
+		v += pb.linear_velocity.length()
+	return v / bones.size()
 
 
 ## Оқ тиіп құлау. Knocked down by a shot: impulse in N*s at the hit point.
@@ -966,6 +1013,7 @@ func is_down() -> bool:
 
 func _on_ragdoll_started() -> void:
 	_down_timer = 0.0
+	_down_total = 0.0
 	_getup_timer = 0.0
 	_attack_step = 0
 	_emote = &""

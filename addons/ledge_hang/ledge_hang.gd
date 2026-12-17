@@ -90,11 +90,11 @@ const WALL := &"wall"
 @export var wall_run_enabled := true
 ## Жиектің аяқтан биіктігі осы аралықта болса. Ledge height range above the feet.
 @export var wall_run_min_height := 1.6
-@export var wall_run_max_height := 3.3
+@export var wall_run_max_height := 3.8
 ## Қабырғаны қаншалық алыстан іздейді (капсула шетінен). Wall search distance.
-@export var wall_run_reach := 2.3
+@export var wall_run_reach := 2.8
 ## Ең аз жүгіру жылдамдығы (м/с). Minimum run speed.
-@export var wall_run_min_speed := 2.5
+@export var wall_run_min_speed := 2.0
 ## Табан қабырғаға аяқтан осынша жоғары тиеді (жиек биіктігінің үлесі, метрмен шектеулі).
 ## Foot plant height on the wall, as a share of the ledge height (clamped in metres).
 @export var wall_step_share := 0.38
@@ -286,15 +286,22 @@ func analyze_wall_run(direction: Vector3) -> Dictionary:
 ## жүгіріп шығу басталды (әдеттегі секіруді жасамаңыз).
 ## Call on the jump press while running on the ground. true = a wall run-up began
 ## (skip the normal jump).
-func try_wall_run(facing: Vector3, speed: float) -> bool:
+## airborne: ерте секірсе де, ауада қабырғаға жақындағанда басып шығады.
+## airborne: after an early jump, the run-up still starts once the body is near the wall.
+func try_wall_run(facing: Vector3, speed: float, airborne := false) -> bool:
 	if not wall_run_enabled or _phase != &"" or _cooldown > 0.0 or character == null:
 		return false
-	if speed < wall_run_min_speed or not character.is_on_floor():
+	if speed < wall_run_min_speed or (not airborne and not character.is_on_floor()):
 		return false
 	var info := analyze_wall_run(facing)
 	_last_info = info
 	if info.is_empty():
 		return false
+	if airborne:
+		var feet := character.global_position
+		var e: Vector3 = info.edge
+		if Vector2(e.x - feet.x, e.z - feet.z).length() > capsule_radius + 0.9:
+			return false
 	_begin_wall_run(info, speed)
 	return true
 

@@ -169,6 +169,20 @@ func _setup() -> void:
 		character_root = get_parent()
 	if not character_body and get_parent() is CollisionObject3D:
 		character_body = get_parent()
+	# Сілтеме берілмесе, көрші AnimationPlayer / AnimationTree-ді өзі табады, әйтпесе
+	# құлағанда анимация ойнай беріп, физикамен таласады (мойын созылады).
+	# Found next to us when not set; otherwise the animation keeps playing while
+	# ragdolled and fights the physics (e.g. a stretched neck).
+	if not animation_tree and get_parent():
+		for c in get_parent().get_children():
+			if c is AnimationTree:
+				animation_tree = c
+				break
+	if not animation_player and get_parent():
+		for c in get_parent().get_children():
+			if c is AnimationPlayer:
+				animation_player = c
+				break
 	_sim = find_simulator(skeleton)
 	if not _sim and build_at_runtime_if_missing:
 		_sim = BalaRagdollBuilder.build(skeleton, build_settings())
@@ -244,6 +258,7 @@ func ragdoll(impulse := Vector3.ZERO, hit_position := Vector3.INF, bone_name: St
 	_register_active()
 	_set_character_collision(false)
 	_pause_animation(true)
+	_relax_links()
 	_sim.influence = 1.0
 	_sim.active = true
 	_rebuild_joints()
@@ -694,6 +709,40 @@ func _rebuild_joints() -> void:
 		pb.joint_type = jt
 		for n in saved:
 			pb.set(n, saved[n])
+
+
+## Bones with no body of their own that link two bodies (upper spine, neck,
+## collar bones) go back to their rest pose. The joints are built for the rest
+## pose, so a bent pose left there by the animation (a zombie's hunch) would
+## stretch the neck or the chest while the body lies on the ground.
+func _relax_links() -> void:
+	var simulated := {}
+	for pb in _bones:
+		simulated[pb.get_bone_id()] = true
+	var changed := false
+	for i in skeleton.get_bone_count():
+		if simulated.has(i) or not _has_simulated_ancestor(i, simulated) or not _has_simulated_descendant(i, simulated):
+			continue
+		skeleton.reset_bone_pose(i)
+		changed = true
+	if changed:
+		skeleton.force_update_all_bone_transforms()
+
+
+func _has_simulated_ancestor(bone: int, simulated: Dictionary) -> bool:
+	var p := skeleton.get_bone_parent(bone)
+	while p != -1:
+		if simulated.has(p):
+			return true
+		p = skeleton.get_bone_parent(p)
+	return false
+
+
+func _has_simulated_descendant(bone: int, simulated: Dictionary) -> bool:
+	for c in skeleton.get_bone_children(bone):
+		if simulated.has(c) or _has_simulated_descendant(c, simulated):
+			return true
+	return false
 
 
 ## Where the body is now, simulated or following the animation.

@@ -2547,26 +2547,26 @@ transitions = ["Start", "Move", SubResource("AnimationNodeStateMachineTransition
 [sub_resource type="SphereShape3D" id="SphereShape3D_i8yvr"]
 radius = 0.2
 
-[node name="Player" type="CharacterBody3D" unique_id=828707324]
+[node name="Player" type="CharacterBody3D" unique_id=1129474514]
 collision_layer = 2
 collision_mask = 5
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
 script = ExtResource("1_fjrip")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1836497653]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=901977517]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_f1ej7")
 
-[node name="Visual" type="Node3D" parent="." unique_id=608528516]
+[node name="Visual" type="Node3D" parent="." unique_id=775722652]
 
 [node name="Character" type="Node3D" parent="Visual" unique_id=1045522018 instance=ExtResource("2_smehm")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1980830916]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1334212564]
 root_node = NodePath("../Visual/Character")
 libraries/ = ExtResource("3_ur7pv")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=486893951]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=508502945]
 root_node = NodePath("../Visual/Character")
 root_motion_track = NodePath("Armature/Skeleton3D:root")
 tree_root = SubResource("AnimationNodeStateMachine_gpes7")
@@ -2592,7 +2592,7 @@ parameters/Swim/blend/blend_amount = 0.0
 parameters/Vault/speed/scale = 1.0
 parameters/WallRun/speed/scale = 1.0
 
-[node name="TraversalVault" type="Node" parent="." unique_id=1830526021]
+[node name="TraversalVault" type="Node" parent="." unique_id=626376750]
 script = ExtResource("4_y4r1p")
 vault_apex_time = 0.33
 vault_land_time = 0.58
@@ -2601,34 +2601,34 @@ mantle_reach_time = 0.25
 mantle_over_time = 0.72
 debug_draw = true
 
-[node name="LedgeHang" type="Node" parent="." unique_id=530043242]
+[node name="LedgeHang" type="Node" parent="." unique_id=905033521]
 script = ExtResource("5_d2wvv")
 over_rise = PackedVector2Array(0, 0, 0.26, 0.46, 0.44, 0.53, 0.62, 0.69, 0.79, 0.74, 0.88, 0.87, 1, 1)
 wall_step_leg = PackedStringArray("thigh_r", "calf_r", "foot_r")
 left_arm = PackedStringArray("upperarm_l", "lowerarm_l", "hand_l")
 right_arm = PackedStringArray("upperarm_r", "lowerarm_r", "hand_r")
 
-[node name="LadderClimb" type="Node" parent="." unique_id=272945285]
+[node name="LadderClimb" type="Node" parent="." unique_id=194162959]
 script = ExtResource("6_3v2ag")
 left_arm = PackedStringArray("upperarm_l", "lowerarm_l", "hand_l")
 right_arm = PackedStringArray("upperarm_r", "lowerarm_r", "hand_r")
 left_leg = PackedStringArray("thigh_l", "calf_l", "foot_l")
 right_leg = PackedStringArray("thigh_r", "calf_r", "foot_r")
 
-[node name="BalaRagdoll" type="Node" parent="." unique_id=747876504]
+[node name="BalaRagdoll" type="Node" parent="." unique_id=481608780]
 script = ExtResource("7_jej6c")
 recover_blend_time = 0.5
 max_ragdoll_time = 5.0
 
-[node name="CameraPivot" type="Node3D" parent="." unique_id=558537742]
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1906224430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1858375514]
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=897297690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0)
 shape = SubResource("SphereShape3D_i8yvr")
 spring_length = 3.6
 margin = 0.15
 
-[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=1914912264]
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=1899005909]
 current = true
 fov = 70.0

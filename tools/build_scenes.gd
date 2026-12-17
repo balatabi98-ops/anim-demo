@@ -566,7 +566,7 @@ func _build_lab() -> void:
 	_wood_fence("Fence", Vector3(0, 0, -23), 18.0, 0.9, 0.25)
 	# Секіріп қол жетпейтін қабырға: жүгіріп кеп, табанмен басып, жиекті ұстап шығу.
 	# Too high to reach with a jump: run in, plant a foot on it and climb out.
-	_capped_wall("WallRun", Vector3(0, 0, -33), Vector3(4.0, 2.9, 1.6), "brick", "2.9 м\nжүгіріп кеп, қабырғаны басып шық")
+	_capped_wall("WallRun", Vector3(0, 0, -33), Vector3(4.0, 3.5, 1.6), "brick", "3.5 м\nжүгіріп кеп, ▲: қабырғаны басып шық")
 	# Бассейн: сырттан баспалдақпен шығып, ішкі сатымен суға түсесің. Тереңдігі 1.45 м.
 	# Pool: walk up the outer steps, down the inner steps into 1.45 m deep water.
 	_pool(Vector3(-15, 0, -26.0))
