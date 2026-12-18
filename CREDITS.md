@@ -27,3 +27,6 @@ Not used on purpose: Epic Games / Fab "Game Animation Sample" (its license allow
 ## Animation library (`library/`)
 `library/humans/ual_mannequin/` (GLB, FBX, BVH) is built from the two Quaternius files above by `library/tools/build.mjs`: all original clips keep their names, `BK_` clips are Bala Kod edits (trimmed, held in place, reversed or joined). Same license: CC0 1.0.
 `library/humans/kaykit_rig_medium/` is built the same way from the two KayKit files above, clips unchanged. Same license: CC0 1.0.
+
+## Props (`props/`)
+`barrel.png`, `crate.png`, `inside.png`, `crack.wav`, `explosion.wav` were made for this project (copies of `packages/bala-destruction/example/`). Released with it under MIT, or CC0 1.0 if you prefer.
